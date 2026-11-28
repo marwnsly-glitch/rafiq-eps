@@ -16,6 +16,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -87,34 +88,53 @@
     </button>
   </div>
 
-  <!-- ==================== 2. بوابة الأمان والترحيب ==================== -->
+  <!-- ==================== 2. بوابة الأمان + تسجيل الدخول السحابي بالإيميل ==================== -->
   <div id="lockScreen" style="background: linear-gradient(160deg, #0F2942 0%, #093B3D 100%);" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center text-white p-4 overflow-y-auto">
     <div class="max-w-md w-full bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 shadow-2xl text-center stagger-in">
       <div class="inline-flex items-center gap-2 bg-[#C47D3B]/30 border border-[#C47D3B]/60 text-amber-200 text-xs font-extrabold px-3.5 py-1 rounded-full mb-3">
-        <span>🛡️ حماية البيانات البيداغوجية</span>
+        <span>🛡️ البوابة السحابية وحماية البيانات</span>
       </div>
 
       <h2 id="welcomeGreeting" class="text-2xl font-black mb-1">مرحباً أستاذ</h2>
-      <p id="welcomeSubtext" class="text-xs text-teal-100/90 mb-4"></p>
+      <p id="welcomeSubtext" class="text-xs text-teal-100/90 mb-3"></p>
 
-      <div class="bg-white/10 border border-white/15 rounded-2xl p-3 mb-5 text-right">
+      <!-- حالة الحساب السحابي المرتبط بالإيميل -->
+      <div id="cloudAuthStatusBox" class="bg-white/10 border border-white/15 rounded-2xl p-3 mb-4 text-right">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] text-amber-300 font-extrabold">☁️ الحساب السحابي (الهاتف ⇄ الحاسوب):</span>
+          <button onclick="toggleCloudLoginForm()" class="text-[11px] underline text-teal-200 font-bold">تسجيل / تغيير الإيميل</button>
+        </div>
+        <div id="loggedEmailDisplay" class="text-xs font-bold text-white mt-1">غير مسجل بالإيميل (وضع محلي)</div>
+
+        <div id="cloudLoginFormContainer" class="hidden mt-3 pt-3 border-t border-white/15 space-y-2 text-right">
+          <input id="authEmailInput" type="email" placeholder="البريد الإلكتروني (مثال: teacher@gmail.com)" class="w-full rounded-xl bg-white/15 border border-white/30 px-3 py-2 text-xs text-white placeholder-white/60 focus:outline-none" />
+          <input id="authPassInput" type="password" placeholder="كلمة المرور (6 أحرف أو أكثر)" class="w-full rounded-xl bg-white/15 border border-white/30 px-3 py-2 text-xs text-white placeholder-white/60 focus:outline-none" />
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="handleCloudLogin()" class="spring-btn bg-emerald-600 text-white py-2 rounded-xl text-xs font-black">دخول لحسابي</button>
+            <button onclick="handleCloudSignUp()" class="spring-btn bg-[#C47D3B] text-white py-2 rounded-xl text-xs font-black">إنشاء حساب جديد</button>
+          </div>
+          <p class="text-[10px] text-teal-100/80">تأكد من ضبط رابط ومفتاح Supabase في الإعدادات أولاً.</p>
+        </div>
+      </div>
+
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3 mb-4 text-right">
         <div class="text-[11px] text-amber-300 font-extrabold">⏱️ حالة اليوم والحصة القادمة:</div>
         <div id="nextSessionText" class="text-xs sm:text-sm font-bold text-white mt-0.5">جاري التحميل...</div>
       </div>
 
-      <div class="mb-5">
-        <button onclick="triggerBiometricAuth()" class="spring-btn glow-ring mx-auto w-20 h-20 rounded-full bg-gradient-to-tr from-[#C47D3B] to-amber-500 flex items-center justify-center shadow-lg border-4 border-white/25 mb-2">
-          <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <div class="mb-4">
+        <button onclick="triggerBiometricAuth()" class="spring-btn glow-ring mx-auto w-16 h-16 rounded-full bg-gradient-to-tr from-[#C47D3B] to-amber-500 flex items-center justify-center shadow-lg border-4 border-white/25 mb-1.5">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
           </svg>
         </button>
-        <div class="text-xs font-extrabold text-teal-100">الدخول ببصمة الهاتف</div>
-        <div id="biometricStatusMsg" class="text-[11px] text-amber-200 mt-1"></div>
+        <div class="text-xs font-extrabold text-teal-100">الدخول السريع ببصمة الهاتف</div>
+        <div id="biometricStatusMsg" class="text-[11px] text-amber-200 mt-0.5"></div>
       </div>
 
-      <div class="border-t border-white/15 pt-4">
+      <div class="border-t border-white/15 pt-3">
         <label class="block text-xs font-bold text-teal-100 mb-2">أو أدخل رمز PIN المحفوظ (4 أرقام)</label>
-        <div class="flex items-center justify-center gap-2 mb-3">
+        <div class="flex items-center justify-center gap-2 mb-2">
           <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeyup="if(this.value.length===4) verifyPinCode()" class="w-36 text-center tracking-[0.5em] text-xl font-black bg-white/15 border border-white/30 rounded-xl py-2 text-white placeholder-white/40 focus:outline-none focus:border-[#C47D3B]" />
           <button onclick="verifyPinCode()" class="spring-btn bg-[#0F5C5E] hover:bg-[#136F72] border border-white/25 px-4 py-2.5 rounded-xl text-xs font-black">فتح</button>
         </div>
@@ -143,10 +163,10 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <span id="cloudSyncIndicator" class="hidden sm:inline-flex items-center gap-1 bg-white/10 border border-white/20 text-[10px] font-bold px-2.5 py-1 rounded-xl">
+        <button onclick="syncWithCloudNow()" id="cloudSyncIndicator" class="spring-btn inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 border border-white/20 text-[10px] font-bold px-2.5 py-1.5 rounded-xl">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>IndexedDB نشط</span>
-        </span>
+          <span>مزامنة السحابة</span>
+        </button>
 
         <button onclick="openGeminiAssistantModal()" class="spring-btn bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1 shadow border border-white/20">
           <span>✨ مساعد Gemini</span>
@@ -221,10 +241,10 @@
 
   <!-- ==================== 7. المحرك البرمجي الشامل ==================== -->
   <script>
-    const DB_NAME = 'RafiqEPS_PermanentDB_v9';
+    const DB_NAME = 'RafiqEPS_PermanentDB_v10';
     const DB_STORE = 'appStateStore';
-    const BACKUP_LS_KEY = 'rafiq_eps_v9_backup';
-    const UNLOCK_UNTIL_KEY = 'rafiq_eps_unlock_until_v9';
+    const BACKUP_LS_KEY = 'rafiq_eps_v10_backup';
+    const UNLOCK_UNTIL_KEY = 'rafiq_eps_unlock_until_v10';
 
     const DAYS_AR = [
       { id: 0, name: 'الأحد' },
@@ -247,7 +267,6 @@
       { id: 'motorControl', label: 'التحكم في مختلف وضعيات الجسم والأداء الحركي', max: 2 }
     ];
 
-    // لوحة ألوان الفرق القابلة للاختيار والتعديل
     const TEAM_COLOR_PALETTE = [
       { key: 'emerald', colorName: 'الأخضر الزمردي', bg: 'from-emerald-700 to-teal-900', border: 'border-emerald-500', swatch: '#047857' },
       { key: 'amber', colorName: 'البرونزي الذهبي', bg: 'from-amber-600 to-amber-800', border: 'border-amber-500', swatch: '#d97706' },
@@ -293,7 +312,7 @@
     const DEFAULT_STATE = {
       security: { lockEnabled: true, pinCode: '0000', biometricRegistered: false },
       notifications: { enabled: true, leadMinutes: 10, soundEnabled: true },
-      integrations: { geminiApiKey: '', supabaseUrl: '', supabaseAnonKey: '' },
+      integrations: { geminiApiKey: '', supabaseUrl: '', supabaseAnonKey: '', userEmail: '' },
       teacher: {
         name: 'مروان طيبي',
         school: 'مدرسة النجاح الابتدائية',
@@ -357,6 +376,9 @@
     };
 
     let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let sbClient = null;
+    let currentCloudUser = null;
+
     let uiState = {
       activeTab: 'daily',
       profileSubTab: 'info',
@@ -381,8 +403,167 @@
     };
 
     /*************************************************************************
-     * 1. قاعدة البيانات الدائمة IndexedDB + Supabase
+     * 1. محرك التنزيل الشامل للهواتف (APK) والحواسيب (Excel & Word)
      *************************************************************************/
+    async function universalFileDownloader(blob, filename) {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1500);
+        showToast(`تم تنزيل الملف: ${filename}`, 'success');
+      } catch (e) {}
+
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && navigator.canShare) {
+        try {
+          const file = new File([blob], filename, { type: blob.type });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: filename,
+              text: 'ملف صادر من تطبيق الرفيق البيداغوجي (EPS)'
+            });
+          }
+        } catch (err) {}
+      }
+    }
+
+    function saveWorkbookUniversal(wb, filename) {
+      const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      universalFileDownloader(blob, filename);
+    }
+
+    function downloadModernWord(title, innerHtml, filename) {
+      const docContent = `
+        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40' dir="rtl" lang="ar">
+        <head><meta charset="UTF-8"><style>
+          body { font-family: 'Tajawal', Arial, sans-serif; direction: rtl; text-align: right; padding: 15px; }
+          h2 { color: #0F5C5E; text-align: center; border-bottom: 2px solid #0F5C5E; padding-bottom: 8px; }
+          p { font-size: 13px; color: #333; }
+          table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+          th, td { border: 1px solid #0F5C5E; padding: 7px; text-align: right; }
+          th { background-color: #0F5C5E; color: #ffffff; }
+        </style></head>
+        <body>
+          <h2>${title}</h2>
+          <p><strong>المؤسسة:</strong> ${appState.teacher.school} &nbsp;|&nbsp; <strong>الأستاذ:</strong> ${appState.teacher.name} &nbsp;|&nbsp; <strong>السنة الدراسية:</strong> ${appState.teacher.academicYear}</p>
+          ${innerHtml}
+        </body></html>`;
+      const blob = new Blob(['\ufeff' + docContent], { type: 'application/msword;charset=utf-8' });
+      universalFileDownloader(blob, filename);
+    }
+
+    /*************************************************************************
+     * 2. قاعدة البيانات الدائمة IndexedDB + المزامنة السحابية عبر الإيميل
+     *************************************************************************/
+    function initSupabaseClient() {
+      const { supabaseUrl, supabaseAnonKey } = appState.integrations || {};
+      if (supabaseUrl && supabaseAnonKey && window.supabase) {
+        try {
+          sbClient = window.supabase.createClient(supabaseUrl.trim(), supabaseAnonKey.trim());
+        } catch (e) { sbClient = null; }
+      }
+    }
+
+    async function checkCloudSession() {
+      initSupabaseClient();
+      if (!sbClient) return;
+      try {
+        const { data } = await sbClient.auth.getUser();
+        if (data && data.user) {
+          currentCloudUser = data.user;
+          appState.integrations.userEmail = data.user.email;
+          updateCloudAuthUI();
+          await pullFromSupabaseCloud(true);
+        }
+      } catch (e) {}
+    }
+
+    function updateCloudAuthUI() {
+      const emailEl = document.getElementById('loggedEmailDisplay');
+      const badge = document.getElementById('cloudSyncIndicator');
+      const email = currentCloudUser?.email || appState.integrations?.userEmail;
+      if (email) {
+        if (emailEl) emailEl.innerHTML = `<span class="text-emerald-300">✓ متصل بالإيميل: ${email}</span>`;
+        if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${email.split('@')[0]} ☁️</span>`;
+      } else {
+        if (emailEl) emailEl.textContent = 'غير مسجل بالإيميل (تخزين محلي فقط)';
+        if (badge && appState.integrations?.supabaseUrl) {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>IndexedDB + Supabase</span>`;
+        }
+      }
+    }
+
+    function toggleCloudLoginForm() {
+      document.getElementById('cloudLoginFormContainer')?.classList.toggle('hidden');
+    }
+
+    async function handleCloudLogin() {
+      initSupabaseClient();
+      if (!sbClient) {
+        showToast('يرجى إدخال رابط ومفتاح Supabase في الإعدادات أولاً!', 'error');
+        return;
+      }
+      const email = document.getElementById('authEmailInput').value.trim();
+      const password = document.getElementById('authPassInput').value.trim();
+      if (!email || !password) return showToast('أدخل الإيميل وكلمة المرور', 'warning');
+
+      showToast('جاري تسجيل الدخول السحابي...', 'warning');
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        showToast('خطأ في الدخول: ' + error.message, 'error');
+        return;
+      }
+      currentCloudUser = data.user;
+      appState.integrations.userEmail = email;
+      updateCloudAuthUI();
+      await pullFromSupabaseCloud(false);
+      unlockAppSuccess();
+    }
+
+    async function handleCloudSignUp() {
+      initSupabaseClient();
+      if (!sbClient) {
+        showToast('يرجى إدخال رابط ومفتاح Supabase في الإعدادات أولاً!', 'error');
+        return;
+      }
+      const email = document.getElementById('authEmailInput').value.trim();
+      const password = document.getElementById('authPassInput').value.trim();
+      if (!email || password.length < 6) return showToast('أدخل إيميل صحيح وكلمة مرور من 6 أحرف على الأقل', 'warning');
+
+      showToast('جاري إنشاء حسابك السحابي...', 'warning');
+      const { data, error } = await sbClient.auth.signUp({ email, password });
+      if (error) {
+        showToast('خطأ في التسجيل: ' + error.message, 'error');
+        return;
+      }
+      currentCloudUser = data.user;
+      appState.integrations.userEmail = email;
+      updateCloudAuthUI();
+      await pushToSupabaseCloud(false);
+      showToast('تم إنشاء الحساب وربط بياناتك السحابية بنجاح!', 'success');
+      unlockAppSuccess();
+    }
+
+    async function handleCloudLogout() {
+      if (sbClient) await sbClient.auth.signOut();
+      currentCloudUser = null;
+      appState.integrations.userEmail = '';
+      await savePermanentState(true);
+      updateCloudAuthUI();
+      renderCurrentTab();
+      showToast('تم تسجيل الخروج من السحابة', 'warning');
+    }
+
     function openPermanentDB() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) return reject('No IndexedDB');
@@ -445,7 +626,7 @@
       return merged;
     }
 
-    async function savePermanentState(silent = false) {
+    async function savePermanentState(silent = false, skipCloudPush = false) {
       try { localStorage.setItem(BACKUP_LS_KEY, JSON.stringify(appState)); } catch (e) {}
       try {
         const db = await openPermanentDB();
@@ -460,13 +641,12 @@
       } catch (e) {
         if (!silent) showToast('تم الحفظ في الذاكرة الاحتياطية', 'warning');
       }
-      pushToSupabaseCloud(true);
+      if (!skipCloudPush) pushToSupabaseCloud(true);
     }
 
     async function pushToSupabaseCloud(silent = false) {
-      const { supabaseUrl, supabaseAnonKey } = appState.integrations || {};
-      const badge = document.getElementById('cloudSyncIndicator');
-      if (!supabaseUrl || !supabaseAnonKey) {
+      initSupabaseClient();
+      if (!sbClient) {
         if (!silent) showToast('أدخل رابط ومفتاح Supabase أولاً', 'warning');
         return;
       }
@@ -474,71 +654,80 @@
         if (!silent) showToast('لا يوجد اتصال بالإنترنت للمزامنة', 'warning');
         return;
       }
+      const recordKey = currentCloudUser?.id || appState.integrations?.userEmail || 'teacher_primary';
       try {
-        const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/eps_backups`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'apikey': supabaseAnonKey,
-            'Authorization': `Bearer ${supabaseAnonKey}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates'
-          },
-          body: JSON.stringify({ id: 'teacher_primary', payload: appState, updated_at: new Date().toISOString() })
-        });
-        if (res.ok) {
-          if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Supabase متصل ✓</span>`;
+        const { error } = await sbClient
+          .from('eps_backups')
+          .upsert({ id: recordKey, payload: appState, updated_at: new Date().toISOString() });
+
+        if (!error) {
+          updateCloudAuthUI();
           if (!silent) showToast('تم رفع ومزامنة جميع البيانات مع سحابة Supabase!', 'success');
+        } else if (!silent) {
+          showToast('تعذر الرفع: تأكد من إنشاء جدول eps_backups في Supabase', 'error');
         }
       } catch (e) {}
     }
 
-    async function pullFromSupabaseCloud() {
-      const { supabaseUrl, supabaseAnonKey } = appState.integrations || {};
-      if (!supabaseUrl || !supabaseAnonKey) {
-        showToast('أدخل رابط ومفتاح Supabase أولاً', 'warning');
+    async function pullFromSupabaseCloud(silent = false) {
+      initSupabaseClient();
+      if (!sbClient) {
+        if (!silent) showToast('أدخل رابط ومفتاح Supabase أولاً', 'warning');
         return;
       }
+      const recordKey = currentCloudUser?.id || appState.integrations?.userEmail || 'teacher_primary';
       try {
-        const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/eps_backups?id=eq.teacher_primary&select=payload`;
-        const res = await fetch(url, { headers: { 'apikey': supabaseAnonKey, 'Authorization': `Bearer ${supabaseAnonKey}` } });
-        const rows = await res.json();
-        if (rows && rows[0] && rows[0].payload) {
-          appState = mergeDeepState(DEFAULT_STATE, rows[0].payload);
-          await savePermanentState(true);
+        const { data, error } = await sbClient
+          .from('eps_backups')
+          .select('payload')
+          .eq('id', recordKey)
+          .single();
+
+        if (!error && data && data.payload) {
+          const keepAuth = { ...appState.integrations };
+          appState = mergeDeepState(DEFAULT_STATE, data.payload);
+          appState.integrations = { ...appState.integrations, ...keepAuth };
+          await savePermanentState(true, true);
           renderCurrentTab();
-          showToast('تم استرجاع قاعدة البيانات من سحابة Supabase بنجاح!', 'success');
+          if (!silent) showToast('تم استرجاع قاعدة البيانات من سحابة Supabase بنجاح!', 'success');
+        } else if (!silent) {
+          showToast('لا توجد بيانات محفوظة لهذا الحساب بعد، تم رفع بياناتك الحالية.', 'warning');
+          await pushToSupabaseCloud(true);
         }
-      } catch (e) { showToast('خطأ في الاسترجاع من Supabase', 'error'); }
+      } catch (e) { if (!silent) showToast('خطأ في الاسترجاع من Supabase', 'error'); }
+    }
+
+    function syncWithCloudNow() {
+      pushToSupabaseCloud(false);
     }
 
     /*************************************************************************
-     * 2. محرك الإشعارات والتذكير لمواعيد الحصص
+     * 3. محرك الإشعارات والتذكير لمواعيد الحصص (متوافق مع الهاتف APK)
      *************************************************************************/
     const firedNotificationsCache = new Set();
 
     async function requestPhoneNotificationPermission() {
-      if (!('Notification' in window)) {
-        showToast('المتصفح لا يدعم إشعارات النظام، سيظهر تنبيه صوتي ومرئي داخل التطبيق.', 'warning');
-        return false;
+      appState.notifications.enabled = true;
+      await savePermanentState(true);
+      if ('Notification' in window) {
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            showToast('تم تفعيل إشعارات الهاتف بنجاح!', 'success');
+            return true;
+          }
+        } catch (e) {}
       }
-      const perm = await Notification.requestPermission();
-      if (perm === 'granted') {
-        appState.notifications.enabled = true;
-        await savePermanentState(true);
-        showToast('تم تفعيل إشعارات الهاتف بنجاح!', 'success');
-        return true;
-      } else {
-        showToast('يرجى السماح بالإشعارات من إعدادات المتصفح في هاتفك.', 'warning');
-        return false;
-      }
+      playBellChime();
+      showToast('تم تفعيل نظام التنبيه الصوتي والمرئي المباشر للحصص!', 'success');
+      return true;
     }
 
     function sendPhoneNotification(title, bodyText) {
       showToast(`${title}: ${bodyText}`, 'warning');
       if (appState.notifications?.soundEnabled) playBellChime();
       if ('Notification' in window && Notification.permission === 'granted') {
-        try { new Notification(title, { body: bodyText, icon: 'icon.png', badge: 'icon.png', vibrate: [200, 100, 200] }); } catch (e) {}
+        try { new Notification(title, { body: bodyText, vibrate: [200, 100, 200] }); } catch (e) {}
       }
     }
 
@@ -630,10 +819,7 @@
       const t = appState.teacher;
       const termObj = t.terms[t.activeTerm || 1] || t.terms[1];
       document.getElementById('headerSchoolInfo').textContent = `${t.school} • أ. ${t.name} • ${termObj.name}`;
-      const badge = document.getElementById('cloudSyncIndicator');
-      if (badge && appState.integrations?.supabaseUrl) {
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>IndexedDB + Supabase</span>`;
-      }
+      updateCloudAuthUI();
     }
 
     function getTeamObj(teamId) {
@@ -665,7 +851,7 @@
     }
 
     /*************************************************************************
-     * 3. الرزنامة وحساب الحصص والتقويم
+     * 4. الرزنامة وحساب الحصص والتقويم
      *************************************************************************/
     function getHolidayForDate(dateStr) {
       if (!dateStr) return null;
@@ -751,7 +937,7 @@
     }
 
     /*************************************************************************
-     * 4. شاشة البداية والقفل والبصمة
+     * 5. شاشة البداية والقفل والبصمة
      *************************************************************************/
     let splashDone = false;
     function finishSplash() {
@@ -771,6 +957,7 @@
       document.getElementById('welcomeGreeting').textContent = `${hr < 12 ? 'صباح النشاط والحيوية' : 'مساء النشاط والحيوية'} أ. ${appState.teacher.name}`;
       document.getElementById('welcomeSubtext').textContent = `${appState.teacher.school} • ${formatArabicDate(getTodayISO())}`;
       document.getElementById('nextSessionText').textContent = getUpcomingSessionSummary();
+      updateCloudAuthUI();
       document.getElementById('lockScreen').classList.remove('hidden');
     }
 
@@ -824,7 +1011,7 @@
     }
 
     /*************************************************************************
-     * 5. التنقل والعرض
+     * 6. التنقل والعرض
      *************************************************************************/
     function switchMainTab(tabId) {
       uiState.activeTab = tabId;
@@ -861,7 +1048,7 @@
     }
 
     /*************************************************************************
-     * 6. الدفتر اليومي
+     * 7. الدفتر اليومي
      *************************************************************************/
     function renderDailyLogView() {
       let logs = [...appState.dailyLogs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -880,7 +1067,7 @@
           <div>
             <span class="inline-block bg-white/15 text-teal-100 text-xs font-bold px-3 py-1 rounded-full mb-1">كراس المتابعة اليومية</span>
             <h2 class="text-xl sm:text-2xl font-black">الدفتر اليومي للحصص المنجزة</h2>
-            <p class="text-teal-100/90 text-xs mt-1">فلترة وبحث متقدم، حفظ ثابت للتاريخ، وعرض الميدان وحالة الطقس مع التصدير والاستيراد.</p>
+            <p class="text-teal-100/90 text-xs mt-1">فلترة وبحث متقدم، حفظ ثابت للتاريخ، ومزامنة وتصدير مباشر لملفات Excel و Word.</p>
           </div>
           <button onclick="openAddDailyModal()" class="spring-btn w-full sm:w-auto bg-[#C47D3B] hover:bg-[#9E6129] text-white font-black px-5 py-3 rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm">
             <span>+ إضافة حصة منجزة</span>
@@ -1100,7 +1287,7 @@
     }
 
     /*************************************************************************
-     * 7. دفتر الغيابات والحضور
+     * 8. دفتر الغيابات والحضور
      *************************************************************************/
     function renderAttendanceView() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
@@ -1196,7 +1383,7 @@
     }
 
     /*************************************************************************
-     * 8. التقويم والتقييم (المستمر + التشخيصي والتحصيلي مع استيراد معايير Word/Excel لكل الأقسام)
+     * 9. التقويم والتقييم (المستمر + التشخيصي والتحصيلي)
      *************************************************************************/
     function renderEvaluationView() {
       return `
@@ -1419,7 +1606,7 @@
     }
 
     /*************************************************************************
-     * 9. الفرق التربوية (إضافة + تعديل + حذف + اختيار اللون + صورة/أيقونة توضيحية)
+     * 10. الفرق التربوية (إضافة + تعديل + حذف + اختيار اللون + صورة/أيقونة)
      *************************************************************************/
     function renderTeams3DView() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
@@ -1602,7 +1789,7 @@
     }
 
     /*************************************************************************
-     * 10. قاعدة القوائم والاستيراد
+     * 11. قاعدة القوائم والاستيراد
      *************************************************************************/
     function renderSourceDatabaseView() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
@@ -1708,7 +1895,7 @@
     }
 
     /*************************************************************************
-     * 11. لوحة التفتيش التفاعلية
+     * 12. لوحة التفتيش التفاعلية
      *************************************************************************/
     function renderInspectionView() {
       const sec = uiState.inspectionDetailSection || 'classes';
@@ -1831,7 +2018,7 @@
     }
 
     /*************************************************************************
-     * 12. ملف الأستاذ + المعفيون + الإصابات + الوسائل + المنشآت + الرزنامة + Supabase & Gemini
+     * 13. ملف الأستاذ + المعفيون + الإصابات + الوسائل + المنشآت + الرزنامة + Supabase & Gemini
      *************************************************************************/
     function renderProfileView() {
       const subTabs = [
@@ -2161,19 +2348,53 @@
         `;
       }
 
+      // التبويب السابع: Gemini و Supabase + المزامنة بالإيميل
       const integ = appState.integrations || {};
+      const connectedEmail = currentCloudUser?.email || integ.userEmail;
+
       return `
-        <form onsubmit="saveIntegrationsForm(event)" class="bg-white rounded-3xl p-5 border space-y-4 max-w-2xl">
-          <h3 class="text-base font-black text-indigo-700">✨ ربط Google Gemini و Supabase</h3>
-          <input id="geminiKeyInput" type="password" value="${integ.geminiApiKey || ''}" placeholder="Gemini API Key: AIzaSy..." class="w-full rounded-xl border px-3 py-2 text-xs font-mono" />
-          <input id="sbUrlInput" type="text" value="${integ.supabaseUrl || ''}" placeholder="Supabase URL: https://xxxx.supabase.co" class="w-full rounded-xl border px-3 py-2 text-xs font-mono" />
-          <input id="sbKeyInput" type="password" value="${integ.supabaseAnonKey || ''}" placeholder="Supabase Anon Key" class="w-full rounded-xl border px-3 py-2 text-xs font-mono" />
-          <div class="flex gap-2">
-            <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-black">حفظ</button>
-            <button type="button" onclick="pushToSupabaseCloud(false)" class="bg-[#0F5C5E] text-white px-4 py-2 rounded-xl text-xs font-black">مزامنة للسحابة</button>
-            <button type="button" onclick="pullFromSupabaseCloud()" class="bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-black">استرجاع</button>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <form onsubmit="saveIntegrationsForm(event)" class="bg-white rounded-3xl p-5 border border-teal-900/10 space-y-3">
+            <h3 class="text-base font-black text-indigo-700">✨ ربط Google Gemini و Supabase</h3>
+            <div>
+              <label class="block text-xs font-bold mb-1">1. رابط مشروع Supabase (Project URL):</label>
+              <input id="sbUrlInput" type="text" value="${integ.supabaseUrl || ''}" placeholder="https://xxxx.supabase.co" class="w-full rounded-xl border px-3 py-2 text-xs font-mono bg-[#F4F8F8]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">2. مفتاح Supabase العام (Anon Public Key):</label>
+              <input id="sbKeyInput" type="password" value="${integ.supabaseAnonKey || ''}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full rounded-xl border px-3 py-2 text-xs font-mono bg-[#F4F8F8]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">3. مفتاح الذكاء الاصطناعي (Gemini API Key):</label>
+              <input id="geminiKeyInput" type="password" value="${integ.geminiApiKey || ''}" placeholder="AIzaSy..." class="w-full rounded-xl border px-3 py-2 text-xs font-mono bg-[#F4F8F8]" />
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-xs font-black shadow">💾 حفظ المفاتيح في الجهاز</button>
+          </form>
+
+          <div class="bg-white rounded-3xl p-5 border border-teal-900/10 space-y-3">
+            <h3 class="text-base font-black text-[#0F5C5E]">☁️ حساب المزامنة بالإيميل (الهاتف ⇄ الحاسوب)</h3>
+            <p class="text-xs text-slate-500">سجّل الدخول بنفس البريد الإلكتروني في هاتفك وحاسوبك لتنتقل بياناتك تلقائياً.</p>
+            ${connectedEmail ? `
+              <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl flex items-center justify-between text-xs">
+                <span class="font-extrabold text-emerald-900">✓ متصل بـ: ${connectedEmail}</span>
+                <button onclick="handleCloudLogout()" class="text-rose-600 font-bold underline">تسجيل الخروج</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-2">
+                <button onclick="pushToSupabaseCloud(false)" class="spring-btn bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-black">⬆️ رفع بياناتي للسحابة</button>
+                <button onclick="pullFromSupabaseCloud(false)" class="spring-btn bg-[#C47D3B] text-white py-2.5 rounded-xl text-xs font-black">⬇️ جلب بياناتي للحاسوب</button>
+              </div>
+            ` : `
+              <div class="space-y-2.5 bg-[#F4F8F8] p-3.5 rounded-2xl">
+                <input id="authEmailInput" type="email" placeholder="أدخل بريدك الإلكتروني" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white" />
+                <input id="authPassInput" type="password" placeholder="أدخل كلمة المرور (6 أحرف أو أكثر)" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white" />
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="handleCloudLogin()" class="spring-btn bg-emerald-600 text-white py-2 rounded-xl text-xs font-black">تسجيل الدخول</button>
+                  <button type="button" onclick="handleCloudSignUp()" class="spring-btn bg-[#C47D3B] text-white py-2 rounded-xl text-xs font-black">إنشاء حساب جديد</button>
+                </div>
+              </div>
+            `}
           </div>
-        </form>
+        </div>
       `;
     }
 
@@ -2490,6 +2711,7 @@
       appState.integrations.geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
       appState.integrations.supabaseUrl = document.getElementById('sbUrlInput').value.trim();
       appState.integrations.supabaseAnonKey = document.getElementById('sbKeyInput').value.trim();
+      initSupabaseClient();
       savePermanentState();
     }
 
@@ -2518,7 +2740,7 @@
     }
 
     /*************************************************************************
-     * 13. التصدير والاستيراد الشامل (Excel + Word)
+     * 14. التصدير والاستيراد الشامل (Excel + Word عبر المحرك الموحد للهاتف والحاسوب)
      *************************************************************************/
     function exportDailyXLSX() {
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
@@ -2528,7 +2750,7 @@
         rows.push([l.date, l.time, cls ? cls.name : (l.className || ''), l.domain, l.resource, l.weather || '', l.notes || '']);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'الدفتر اليومي');
-      XLSX.writeFile(wb, `الدفتر_اليومي_${getTodayISO()}.xlsx`);
+      saveWorkbookUniversal(wb, `الدفتر_اليومي_${getTodayISO()}.xlsx`);
     }
 
     function exportDailyWord() {
@@ -2563,7 +2785,7 @@
       const rows = [['الرقم', 'اللقب والاسم', 'الفريق', 'الوضعية']];
       students.forEach((s, i) => rows.push([i + 1, s.fullName, getTeamTitle(s.teamId), absentSet.has(s.id) ? 'غائب' : 'حاضر']));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'الغيابات');
-      XLSX.writeFile(wb, `الغيابات_${cls ? cls.name : ''}_${uiState.attendanceDate}.xlsx`);
+      saveWorkbookUniversal(wb, `الغيابات_${cls ? cls.name : ''}_${uiState.attendanceDate}.xlsx`);
     }
 
     function exportAttendanceWord() {
@@ -2585,7 +2807,7 @@
         rows.push([i + 1, s.fullName, sc.criteriaBreakdown.absences.remaining, sc.criteriaBreakdown.behavior.remaining, sc.criteriaBreakdown.uniform.remaining, sc.criteriaBreakdown.participation.remaining, sc.criteriaBreakdown.motorControl.remaining, sc.finalScore, sc.logs.map(l => `${l.date} (${getCriterionLabel(l.criterionId)})`).join(' | ')]);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'التقييم الموثق');
-      XLSX.writeFile(wb, `التقييم_الموثق_${cls ? cls.name : ''}_${getTodayISO()}.xlsx`);
+      saveWorkbookUniversal(wb, `التقييم_الموثق_${cls ? cls.name : ''}_${getTodayISO()}.xlsx`);
     }
 
     function exportEvaluationWord() {
@@ -2605,7 +2827,7 @@
       const rows = [['الرقم', 'الاسم', ...appState.assessmentCriteria.map((c, i) => `م${i + 1}: ${c.text}`)]];
       students.forEach((st, idx) => rows.push([idx + 1, st.fullName, ...appState.assessmentCriteria.map(c => appState.assessmentGrades[`${uiState.evalType}_${st.id}_${c.id}`] || '—')]));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'التقويم');
-      XLSX.writeFile(wb, `التقويم_${cls ? cls.name : ''}.xlsx`);
+      saveWorkbookUniversal(wb, `التقويم_${cls ? cls.name : ''}.xlsx`);
     }
 
     function exportDiagnosticWord(classId) {
@@ -2623,7 +2845,7 @@
       const rows = [['الرقم', 'اللقب والاسم', 'الجنس', 'القسم التربوي', 'الفريق']];
       students.forEach((s, i) => rows.push([i + 1, s.fullName, s.gender === 'M' ? 'ذكر' : 'أنثى', cls ? cls.name : '', getTeamTitle(s.teamId)]));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'قائمة التلاميذ');
-      XLSX.writeFile(wb, `قائمة_${cls ? cls.name : 'التلاميذ'}.xlsx`);
+      saveWorkbookUniversal(wb, `قائمة_${cls ? cls.name : 'التلاميذ'}.xlsx`);
     }
 
     function exportStudentsListWord(classId) {
@@ -2642,7 +2864,7 @@
         rows.push([i + 1, st ? st.fullName : (ex.studentName || ''), cls ? cls.name : '', ex.reason, ex.durationDays || calcDaysBetween(ex.startDate, ex.endDate), ex.startDate, ex.endDate]);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'المعفيون طبياً');
-      XLSX.writeFile(wb, `المعفيون_طبيا_${getTodayISO()}.xlsx`);
+      saveWorkbookUniversal(wb, `المعفيون_طبيا_${getTodayISO()}.xlsx`);
     }
 
     function exportExemptionsWord() {
@@ -2677,7 +2899,7 @@
         rows.push([i + 1, inj.studentName, cls ? cls.name : '', inj.date, inj.fieldLocation || '', inj.bodyPart || '', inj.type, inj.actions]);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'سجل الإصابات');
-      XLSX.writeFile(wb, `سجل_الإصابات_${getTodayISO()}.xlsx`);
+      saveWorkbookUniversal(wb, `سجل_الإصابات_${getTodayISO()}.xlsx`);
     }
 
     function exportInjuriesWord() {
@@ -2718,7 +2940,7 @@
         ['الوسائل المتوفرة', appState.equipment.filter(e => e.available).length]
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'بطاقة التفتيش');
-      XLSX.writeFile(wb, `تقرير_التفتيش_الشامل_${getTodayISO()}.xlsx`);
+      saveWorkbookUniversal(wb, `تقرير_التفتيش_الشامل_${getTodayISO()}.xlsx`);
     }
 
     function exportFullInspectionWord() {
@@ -2738,31 +2960,21 @@
       downloadModernWord('التقرير البيداغوجي الشامل للتفتيش والإدارة', html, `تقرير_التفتيش_${getTodayISO()}.doc`);
     }
 
-    function downloadModernWord(title, innerHtml, filename) {
-      const docContent = `<html dir="rtl"><head><meta charset="UTF-8"><style>body{font-family:'Tajawal',Arial;direction:rtl}table{width:100%;border-collapse:collapse}th,td{border:1px solid #0F5C5E;padding:6px;text-align:right}th{background:#0F5C5E;color:#fff}</style></head><body><h2>${title}</h2><p>المؤسسة: ${appState.teacher.school} | الأستاذ: ${appState.teacher.name}</p>${innerHtml}</body></html>`;
-      const a = document.createElement('a');
-      a.href = 'data:application/msword;charset=utf-8,' + encodeURIComponent(docContent);
-      a.download = filename;
-      a.click();
-    }
-
     function exportFullBackupJSON() {
-      const a = document.createElement('a');
-      a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
-      a.download = `نسخة_احتياطية_EPS_${getTodayISO()}.json`;
-      a.click();
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json;charset=utf-8' });
+      universalFileDownloader(blob, `نسخة_احتياطية_EPS_${getTodayISO()}.json`);
     }
 
     /*************************************************************************
-     * 14. المساعد الذكي وأدوات الساحة
+     * 15. المساعد الذكي وأدوات الساحة
      *************************************************************************/
     function openGeminiAssistantModal() {
       openModal(`
         <div class="space-y-3">
           <h3 class="text-lg font-black text-indigo-700">✨ المساعد البيداغوجي الذكي (Gemini AI)</h3>
-          <textarea id="aiPromptInput" rows="3" placeholder="اكتب طلبك البيداغوجي هنا..." class="w-full rounded-2xl border p-3 text-xs font-bold"></textarea>
+          <textarea id="aiPromptInput" rows="3" placeholder="مثال: اقترح لي لعبة تمهيدية لتلاميذ السنة الثانية ابتدائي في ميدان التنقلات..." class="w-full rounded-2xl border p-3 text-xs font-bold"></textarea>
           <button onclick="askGeminiAssistant()" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-xs font-black">إرسال ✨</button>
-          <div id="aiResponseBox" class="hidden bg-slate-50 border rounded-2xl p-3 text-xs whitespace-pre-wrap"></div>
+          <div id="aiResponseBox" class="hidden bg-slate-50 border rounded-2xl p-3 text-xs whitespace-pre-wrap leading-relaxed"></div>
         </div>
       `);
     }
@@ -2773,10 +2985,10 @@
       const apiKey = (appState.integrations?.geminiApiKey || '').trim();
       if (!prompt) return;
       box.classList.remove('hidden');
-      if (!apiKey) { box.textContent = 'أدخل مفتاح Gemini API أولاً من الإعدادات.'; return; }
+      if (!apiKey) { box.textContent = '⚠️ أدخل مفتاح Gemini API أولاً من تبويب (⚙️ الإعدادات -> ✨ Gemini و Supabase).'; return; }
       box.textContent = 'جاري التوليد...';
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
         });
@@ -2825,6 +3037,7 @@
 
     (async function initApp() {
       await loadPermanentState();
+      await checkCloudSession();
       updateHeaderInfo();
       switchMainTab('daily');
       setTimeout(finishSplash, 1100);
