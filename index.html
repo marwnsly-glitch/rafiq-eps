@@ -1791,6 +1791,29 @@
     /*************************************************************************
      * 11. قاعدة القوائم والاستيراد
      *************************************************************************/
+// قاموس الأسماء النسائية التي لا تنتهي بتاء مربوطة
+    const EXTRA_FEMALES = ['ريما','ريم','مريم','سعاد','إيمان','ايمان','ياسمين','ملاك','نور','سلمى','دنيا','رانيا','لينا','سارة','آية','ايه','آلاء','الاء','إسراء','اسراء','إيناس','ايناس','شيماء','أسماء','اسماء','صفاء','وفاء','رجاء','هناء','دعاء','ندى','هدى','ضحى','تقوى','مروى','نجوى','فدوى','بشرى','يسرى','ذكرى','كوثر','هاجر','سمر','ملك','شهد','رغد','جنى','رتاج','ريتاج','سلسبيل','تسنيم','أفنان','أريج','أمل','أحلام','إكرام','اكرام','أنفال','ابتسام','إلهام','وصال','منال','نوال','آمال','دلال','غزلان','حنان','جيهان','رزان','بتول','هديل','أسيل','رحاب','رباب','سهام','سناء','لمياء','علياء','عفاف','وسيلة','حليمة','نبيلة','سعدية','مسعودة'];
+
+    function cleanAndClassifyLine(rawLine) {
+      let txt = rawLine.replace(/[0-9\-\.\t\/\\\(\)\[\]\:\*•]+/g, ' ').replace(/\s+/g, ' ').trim();
+      let gender = null;
+
+      if (/(^|\s)(أنثى|انثى|بنت|F)(\s|$)/i.test(txt)) {
+        gender = 'F';
+        txt = txt.replace(/(^|\s)(أنثى|انثى|بنت|F)(\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+      } else if (/(^|\s)(ذكر|ولد|M)(\s|$)/i.test(txt)) {
+        gender = 'M';
+        txt = txt.replace(/(^|\s)(ذكر|ولد|M)(\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+      }
+
+      if (!gender) {
+        const parts = txt.split(' ');
+        const isFem = parts.some(p => p.endsWith('ة') || EXTRA_FEMALES.includes(p.trim()));
+        gender = isFem ? 'F' : 'M';
+      }
+      return { cleanName: txt, gender };
+    }
+
     function renderSourceDatabaseView() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
       const students = appState.students.filter(s => s.classId === classId && s.fullName.includes(uiState.sourceSearch.trim()));
@@ -1804,6 +1827,7 @@
               <input type="text" value="${uiState.sourceSearch}" oninput="uiState.sourceSearch=this.value; renderCurrentTab()" placeholder="🔍 بحث في القائمة..." class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]" />
             </div>
             <div class="flex flex-wrap gap-2">
+              <button onclick="autoFixImportedStudents('${classId}')" class="spring-btn bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">🪄 تصحيح الأسماء والجنس تلقائياً</button>
               <button onclick="openSmartImportModal('${classId}')" class="spring-btn bg-indigo-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📂 استيراد (Excel / Word / نص)</button>
               <button onclick="exportStudentsListXLSX('${classId}')" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
               <button onclick="exportStudentsListWord('${classId}')" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
@@ -1813,13 +1837,93 @@
         </div>
         <div class="bg-white rounded-3xl p-4 shadow-sm border space-y-2">
           ${students.map((st, idx) => `
-            <div class="flex items-center justify-between bg-[#F4F8F8] px-3.5 py-2.5 rounded-2xl text-xs">
-              <span><strong>${idx + 1}. ${st.fullName}</strong> (${st.gender === 'M' ? 'ذكر' : 'أنثى'} • ${getTeamTitle(st.teamId)})</span>
-              <button onclick="appState.students=appState.students.filter(s=>s.id!=='${st.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#F4F8F8] px-3.5 py-2.5 rounded-2xl text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <strong>${idx + 1}. ${st.fullName}</strong>
+                <button onclick="toggleStudentGenderQuick('${st.id}')" title="اضغط لتبديل الجنس" class="spring-btn px-2.5 py-1 rounded-lg font-extrabold ${st.gender === 'F' ? 'bg-pink-100 text-pink-800 border border-pink-300' : 'bg-sky-100 text-sky-800 border border-sky-300'}">
+                  ${st.gender === 'F' ? '👧 أنثى ⇄' : '👦 ذكر ⇄'}
+                </button>
+                <span class="text-slate-600 font-bold">• ${getTeamTitle(st.teamId)}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openEditStudentModal('${st.id}')" class="text-[#0F5C5E] font-bold px-2 py-1 rounded hover:bg-teal-100">✎ تعديل</button>
+                <button onclick="appState.students=appState.students.filter(s=>s.id!=='${st.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold px-2 py-1 rounded hover:bg-rose-100">حذف</button>
+              </div>
             </div>
           `).join('')}
         </div>
       `;
+    }
+
+    function toggleStudentGenderQuick(studentId) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (st) {
+        st.gender = st.gender === 'M' ? 'F' : 'M';
+        savePermanentState(true);
+        renderCurrentTab();
+        showToast(`تم تغيير جنس (${st.fullName}) إلى ${st.gender === 'F' ? 'أنثى' : 'ذكر'}`, 'success');
+      }
+    }
+
+    function openEditStudentModal(studentId) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      const teams = appState.teams || DEFAULT_TEAMS;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">✎ تعديل بيانات التلميذ</h3>
+        <form onsubmit="submitEditStudentModal(event, '${st.id}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">اللقب والاسم:</label>
+            <input id="edStName" type="text" value="${st.fullName}" required class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">الجنس:</label>
+              <select id="edStGen" class="w-full rounded-xl border px-3 py-2 text-sm font-bold bg-white">
+                <option value="M" ${st.gender === 'M' ? 'selected' : ''}>👦 ذكر</option>
+                <option value="F" ${st.gender === 'F' ? 'selected' : ''}>👧 أنثى</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">الفريق التربوي:</label>
+              <select id="edStTm" class="w-full rounded-xl border px-3 py-2 text-sm font-bold bg-white">
+                ${teams.map(t => `<option value="${t.id}" ${t.id === st.teamId ? 'selected' : ''}>${t.title}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100">إلغاء</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#0F5C5E] text-white">حفظ التعديلات</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitEditStudentModal(e, studentId) {
+      e.preventDefault();
+      const st = appState.students.find(s => s.id === studentId);
+      if (st) {
+        st.fullName = document.getElementById('edStName').value.trim();
+        st.gender = document.getElementById('edStGen').value;
+        st.teamId = document.getElementById('edStTm').value;
+        savePermanentState();
+        closeModal();
+        renderCurrentTab();
+      }
+    }
+
+    function autoFixImportedStudents(classId) {
+      let count = 0;
+      appState.students.forEach(st => {
+        if (st.classId !== classId) return;
+        const res = cleanAndClassifyLine(st.fullName);
+        st.fullName = res.cleanName;
+        st.gender = res.gender;
+        count++;
+      });
+      savePermanentState();
+      renderCurrentTab();
+      showToast(`تم فحص وتصحيح ${count} تلميذ بنجاح!`, 'success');
     }
 
     function openSmartImportModal(defaultClassId) {
@@ -1866,20 +1970,44 @@
 
     async function processAndImportStudentText(rawText, classId, targetTeam = 'AUTO') {
       const teams = appState.teams || DEFAULT_TEAMS;
-      const lines = rawText.split(/\r?\n/).map(l => l.replace(/[0-9\-\.\t\/\\]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(l => l.length >= 4);
-      lines.forEach((name, idx) => {
-        appState.students.push({
-          id: 'st_' + Date.now() + '_' + idx, fullName: name, gender: name.endsWith('ة') ? 'F' : 'M',
-          classId, teamId: targetTeam === 'AUTO' ? teams[idx % teams.length].id : targetTeam, stars: 0
-        });
+      const lines = rawText.split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length >= 4 && !l.includes('اللقب') && !l.includes('الجنس'));
+
+      lines.forEach((line, idx) => {
+        const { cleanName, gender } = cleanAndClassifyLine(line);
+        if (cleanName.length >= 3) {
+          appState.students.push({
+            id: 'st_' + Date.now() + '_' + idx,
+            fullName: cleanName,
+            gender: gender,
+            classId,
+            teamId: targetTeam === 'AUTO' ? teams[idx % teams.length].id : targetTeam,
+            stars: 0
+          });
+        }
       });
+
       uiState.selectedClassId = classId;
       await savePermanentState(true);
-      showToast(`تم استيراد ${lines.length} تلميذ بنجاح`, 'success');
+      showToast(`تم استيراد ${lines.length} تلميذ وتصنيفهم بدقة`, 'success');
       renderCurrentTab();
     }
 
     function openQuickAddStudentModal(classId) {
+      const teams = appState.teams || DEFAULT_TEAMS;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">إضافة تلميذ</h3>
+        <form onsubmit="event.preventDefault(); appState.students.push({id:'st_'+Date.now(), fullName:document.getElementById('qStName').value.trim(), gender:document.getElementById('qStGen').value, classId:'${classId}', teamId:document.getElementById('qStTm').value, stars:0}); savePermanentState(); closeModal(); renderCurrentTab();" class="space-y-3">
+          <input id="qStName" type="text" required placeholder="اللقب والاسم" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="qStGen" class="rounded-xl border px-3 py-2 text-sm font-bold bg-white"><option value="M">ذكر</option><option value="F">أنثى</option></select>
+            <select id="qStTm" class="rounded-xl border px-3 py-2 text-sm font-bold bg-white">${teams.map(t => `<option value="${t.id}">${t.title}</option>`).join('')}</select>
+          </div>
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2 rounded-xl text-xs font-extrabold">حفظ</button>
+        </form>
+      `);
+    }
       const teams = appState.teams || DEFAULT_TEAMS;
       openModal(`
         <h3 class="text-base font-black text-[#0F5C5E] mb-3">إضافة تلميذ</h3>
