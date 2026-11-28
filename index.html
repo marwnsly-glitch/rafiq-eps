@@ -1814,8 +1814,7 @@
         <div class="bg-white rounded-3xl p-4 shadow-sm border space-y-2">
           ${students.map((st, idx) => `
             <div class="flex items-center justify-between bg-[#F4F8F8] px-3.5 py-2.5 rounded-2xl text-xs">
-              <span><strong>${idx + 1}. ${st.fullName}</strong> (${st.gender === 'M' ? 'ذكر' : 'أنثى'} • ${getTeamTitle(st.teamId)})</span>
-              <button onclick="appState.students=appState.students.filter(s=>s.id!=='${st.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
+<span><strong>${idx + 1}. ${st.fullName}</strong> (<button onclick="st=appState.students.find(x=>x.id==='${st.id}'); if(st){st.gender=st.gender==='M'?'F':'M'; savePermanentState(true); renderCurrentTab();}" class="underline font-black text-[#0F5C5E] cursor-pointer">${st.gender === 'M' ? 'ذكر ⇄' : 'أنثى ⇄'}</button> • ${getTeamTitle(st.teamId)})</span>              <button onclick="appState.students=appState.students.filter(s=>s.id!=='${st.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
             </div>
           `).join('')}
         </div>
