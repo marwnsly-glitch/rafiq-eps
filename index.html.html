@@ -1,0 +1,2835 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F5C5E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>الرفيق البيداغوجي (EPS) • المنظومة المتكاملة</title>
+  <link rel="manifest" href="manifest.json" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      background-color: #F2F7F7;
+      color: #0F2942;
+      overflow-x: hidden;
+      margin: 0;
+      padding-bottom: 120px;
+    }
+
+    .spring-btn {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .spring-btn:active { transform: scale(0.93); }
+
+    .interactive-card {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+    .interactive-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -10px rgba(15, 92, 94, 0.22);
+    }
+
+    .stagger-in {
+      animation: staggerSlide 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes staggerSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(196, 125, 59, 0.45); }
+      50% { box-shadow: 0 0 0 14px rgba(196, 125, 59, 0); }
+    }
+    .glow-ring { animation: pulseGlow 2.2s infinite; }
+
+    .body-zone { cursor: pointer; transition: fill 0.2s ease, transform 0.2s ease; }
+    .body-zone:hover { fill: #f43f5e; }
+    .body-zone.active-zone { fill: #e11d48; stroke: #881337; stroke-width: 2; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed; inset: 0; width: 100%; height: 100%;
+        background: white !important; z-index: 99999; padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. شاشة البداية ==================== -->
+  <div id="splashScreen" style="background: linear-gradient(145deg, #0F2942 0%, #0F5C5E 60%, #147A7D 100%);" class="fixed inset-0 z-50 flex flex-col items-center justify-center text-white p-6 transition-opacity duration-500">
+    <div class="w-28 h-28 rounded-3xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-2xl mb-5 glow-ring">
+      <svg class="w-16 h-16 text-[#F5B06C]" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="25" stroke="currentColor" stroke-width="3.2" />
+        <path d="M12 32h40M32 12v40" stroke="white" stroke-opacity="0.35" stroke-width="2" />
+        <circle cx="32" cy="32" r="8" fill="#C47D3B" stroke="white" stroke-width="2.5" />
+      </svg>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-black tracking-tight mb-1 text-center">الرفيق البيداغوجي (EPS)</h1>
+    <p class="text-teal-100 text-xs sm:text-sm font-bold mb-6 text-center">منظومة أستاذ التربية البدنية والرياضية • التعليم الابتدائي</p>
+    <button onclick="finishSplash()" class="spring-btn px-6 py-2.5 rounded-full bg-[#C47D3B] text-white text-xs font-black shadow-lg">
+      دخول فوري ⏪
+    </button>
+  </div>
+
+  <!-- ==================== 2. بوابة الأمان والترحيب ==================== -->
+  <div id="lockScreen" style="background: linear-gradient(160deg, #0F2942 0%, #093B3D 100%);" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-center text-white p-4 overflow-y-auto">
+    <div class="max-w-md w-full bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 shadow-2xl text-center stagger-in">
+      <div class="inline-flex items-center gap-2 bg-[#C47D3B]/30 border border-[#C47D3B]/60 text-amber-200 text-xs font-extrabold px-3.5 py-1 rounded-full mb-3">
+        <span>🛡️ حماية البيانات البيداغوجية</span>
+      </div>
+
+      <h2 id="welcomeGreeting" class="text-2xl font-black mb-1">مرحباً أستاذ</h2>
+      <p id="welcomeSubtext" class="text-xs text-teal-100/90 mb-4"></p>
+
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3 mb-5 text-right">
+        <div class="text-[11px] text-amber-300 font-extrabold">⏱️ حالة اليوم والحصة القادمة:</div>
+        <div id="nextSessionText" class="text-xs sm:text-sm font-bold text-white mt-0.5">جاري التحميل...</div>
+      </div>
+
+      <div class="mb-5">
+        <button onclick="triggerBiometricAuth()" class="spring-btn glow-ring mx-auto w-20 h-20 rounded-full bg-gradient-to-tr from-[#C47D3B] to-amber-500 flex items-center justify-center shadow-lg border-4 border-white/25 mb-2">
+          <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+          </svg>
+        </button>
+        <div class="text-xs font-extrabold text-teal-100">الدخول ببصمة الهاتف</div>
+        <div id="biometricStatusMsg" class="text-[11px] text-amber-200 mt-1"></div>
+      </div>
+
+      <div class="border-t border-white/15 pt-4">
+        <label class="block text-xs font-bold text-teal-100 mb-2">أو أدخل رمز PIN المحفوظ (4 أرقام)</label>
+        <div class="flex items-center justify-center gap-2 mb-3">
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeyup="if(this.value.length===4) verifyPinCode()" class="w-36 text-center tracking-[0.5em] text-xl font-black bg-white/15 border border-white/30 rounded-xl py-2 text-white placeholder-white/40 focus:outline-none focus:border-[#C47D3B]" />
+          <button onclick="verifyPinCode()" class="spring-btn bg-[#0F5C5E] hover:bg-[#136F72] border border-white/25 px-4 py-2.5 rounded-xl text-xs font-black">فتح</button>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-teal-100 cursor-pointer">
+          <input id="keepUnlockedChk" type="checkbox" checked class="w-4 h-4 accent-[#C47D3B]" />
+          <span>إبقاء التطبيق مفتوحاً لمدة 45 دقيقة (مدة الحصة)</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. الترويسة العلوية ==================== -->
+  <header class="sticky top-0 z-30 bg-gradient-to-l from-[#0F5C5E] via-[#136F72] to-[#0F2942] text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center">
+          <svg class="w-6 h-6 text-[#F5B06C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 3v18M3 12h18" stroke-opacity="0.45" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-lg font-black leading-tight">الرفيق البيداغوجي (EPS)</h1>
+          <p id="headerSchoolInfo" class="text-[11px] sm:text-xs text-teal-100/90 font-medium"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="cloudSyncIndicator" class="hidden sm:inline-flex items-center gap-1 bg-white/10 border border-white/20 text-[10px] font-bold px-2.5 py-1 rounded-xl">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>IndexedDB نشط</span>
+        </span>
+
+        <button onclick="openGeminiAssistantModal()" class="spring-btn bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-3 py-2 rounded-xl text-xs font-black flex items-center gap-1 shadow border border-white/20">
+          <span>✨ مساعد Gemini</span>
+        </button>
+
+        <button onclick="lockAppNow()" title="قفل الشاشة" class="spring-btn bg-white/15 hover:bg-white/25 border border-white/20 p-2 rounded-xl text-amber-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط سطح المكتب -->
+    <nav class="hidden md:block bg-[#0A4244]/85 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 flex items-center gap-1.5 py-2 overflow-x-auto">
+        <button data-tab="daily" onclick="switchMainTab('daily')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold transition">📋 الدفتر اليومي</button>
+        <button data-tab="attendance" onclick="switchMainTab('attendance')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold transition">✅ دفتر الغيابات</button>
+        <button data-tab="evaluation" onclick="switchMainTab('evaluation')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold transition">⭐ التقويم والتقييم</button>
+        <button data-tab="teams" onclick="switchMainTab('teams')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold transition">🦅 الفرق التربوية</button>
+        <button data-tab="source" onclick="switchMainTab('source')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold transition">🗂️ القوائم والاستيراد</button>
+        <button data-tab="inspection" onclick="switchMainTab('inspection')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold transition">📊 لوحة التفتيش</button>
+        <button data-tab="profile" onclick="switchMainTab('profile')" class="nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold transition">⚙️ ملف الأستاذ والمرجع</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== 4. المحتوى الرئيسي ==================== -->
+  <main id="appMainContent" class="max-w-7xl mx-auto px-3 sm:px-6 pt-4"></main>
+
+  <!-- ==================== 5. زر أدوات الساحة العائم ==================== -->
+  <button onclick="openFieldToolsModal()" title="ميقاتي وصافرة" class="spring-btn fixed bottom-24 md:bottom-8 left-4 z-30 p-3 rounded-full bg-gradient-to-tr from-[#0F2942] to-[#0F5C5E] text-white shadow-2xl border-2 border-[#C47D3B] flex items-center justify-center">
+    <svg class="w-6 h-6 text-[#F5B06C]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <circle cx="12" cy="13" r="8" />
+      <path stroke-linecap="round" d="M12 9v4l2.5 2.5M9 2h6M12 2v3" />
+    </svg>
+  </button>
+
+  <!-- ==================== 6. شريط التنقل السفلي للهواتف ==================== -->
+  <nav class="md:hidden fixed bottom-2 inset-x-2 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-teal-900/15 shadow-2xl px-1 py-1.5">
+    <div class="grid grid-cols-7 gap-0.5 text-center">
+      <button data-tab="daily" onclick="switchMainTab('daily')" class="nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-extrabold">
+        <span class="text-sm">📋</span><span>اليومي</span>
+      </button>
+      <button data-tab="attendance" onclick="switchMainTab('attendance')" class="nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-extrabold">
+        <span class="text-sm">✅</span><span>الغيابات</span>
+      </button>
+      <button data-tab="evaluation" onclick="switchMainTab('evaluation')" class="nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-extrabold">
+        <span class="text-sm">⭐</span><span>التقييم</span>
+      </button>
+      <button data-tab="teams" onclick="switchMainTab('teams')" class="nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-extrabold">
+        <span class="text-sm">🦅</span><span>الفرق</span>
+      </button>
+      <button data-tab="source" onclick="switchMainTab('source')" class="nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-extrabold">
+        <span class="text-sm">🗂️</span><span>القوائم</span>
+      </button>
+      <button data-tab="inspection" onclick="switchMainTab('inspection')" class="nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-extrabold">
+        <span class="text-sm">📊</span><span>التفتيش</span>
+      </button>
+      <button data-tab="profile" onclick="switchMainTab('profile')" class="nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-extrabold">
+        <span class="text-sm">⚙️</span><span>الإعدادات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- النوافذ المنبثقة والطباعة والإشعارات -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-[#0F2942]/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div id="modalContainer" class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-6 stagger-in border border-teal-900/10"></div>
+  </div>
+  <div id="printArea" class="hidden"></div>
+  <div id="toastContainer" class="fixed top-20 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== 7. المحرك البرمجي الشامل ==================== -->
+  <script>
+    const DB_NAME = 'RafiqEPS_PermanentDB_v9';
+    const DB_STORE = 'appStateStore';
+    const BACKUP_LS_KEY = 'rafiq_eps_v9_backup';
+    const UNLOCK_UNTIL_KEY = 'rafiq_eps_unlock_until_v9';
+
+    const DAYS_AR = [
+      { id: 0, name: 'الأحد' },
+      { id: 1, name: 'الإثنين' },
+      { id: 2, name: 'الثلاثاء' },
+      { id: 3, name: 'الأربعاء' },
+      { id: 4, name: 'الخميس' }
+    ];
+
+    const DOMAINS_LIST = ['الوضعيات والتنقلات', 'الحركات القاعدية', 'الهيكلة والبناء'];
+    const WEATHER_LIST = ['☀️ مشمس وملائم', '⛅ غائم جزئياً', '💨 رياح خفيفة', '🌧️ ممطر (نشاط داخلي)', '🌡️ حرارة مرتفعة'];
+    const FIELD_LOCATIONS = ['الملعب الرياضي', 'ساحة المؤسسة', 'مضمار الجري', 'القاعة الرياضية', 'منطقة القفز / الرمي'];
+    const BODY_PARTS_LIST = ['الرأس / الوجه', 'الرقبة', 'الكتف / الذراع', 'المرفق / اليد', 'الظهر / الجذع', 'الفخذ / الورك', 'الركبة', 'الساق', 'الكاحل / القدم'];
+
+    const EVAL_CRITERIA_5 = [
+      { id: 'absences', label: 'الغيابات والتأخرات', max: 2 },
+      { id: 'behavior', label: 'السلوك', max: 2 },
+      { id: 'uniform', label: 'اللباس الرياضي', max: 2 },
+      { id: 'participation', label: 'المشاركة الفعالة في الحصة', max: 2 },
+      { id: 'motorControl', label: 'التحكم في مختلف وضعيات الجسم والأداء الحركي', max: 2 }
+    ];
+
+    // لوحة ألوان الفرق القابلة للاختيار والتعديل
+    const TEAM_COLOR_PALETTE = [
+      { key: 'emerald', colorName: 'الأخضر الزمردي', bg: 'from-emerald-700 to-teal-900', border: 'border-emerald-500', swatch: '#047857' },
+      { key: 'amber', colorName: 'البرونزي الذهبي', bg: 'from-amber-600 to-amber-800', border: 'border-amber-500', swatch: '#d97706' },
+      { key: 'sky', colorName: 'الأزرق الملكي', bg: 'from-sky-700 to-blue-950', border: 'border-sky-500', swatch: '#0369a1' },
+      { key: 'rose', colorName: 'الأحمر القرمزي', bg: 'from-rose-600 to-red-900', border: 'border-rose-500', swatch: '#e11d48' },
+      { key: 'purple', colorName: 'البنفسجي الملكي', bg: 'from-purple-700 to-indigo-950', border: 'border-purple-500', swatch: '#7e22ce' },
+      { key: 'orange', colorName: 'البرتقالي الناري', bg: 'from-orange-600 to-red-800', border: 'border-orange-500', swatch: '#ea580c' },
+      { key: 'cyan', colorName: 'الفيروزي السماوي', bg: 'from-cyan-700 to-slate-900', border: 'border-cyan-500', swatch: '#0e7490' },
+      { key: 'slate', colorName: 'الأسود الفحمي', bg: 'from-slate-700 to-slate-950', border: 'border-slate-500', swatch: '#334155' }
+    ];
+
+    const TEAM_ICON_PRESETS = ['🦅', '🦁', '🐆', '🦈', '🐺', '🐎', '⚡', '🔥', '🏆', '🛡️'];
+
+    const DEFAULT_TEAMS = [
+      { id: 'team_1', code: 'الفريق 01', title: 'فريق النسور', colorKey: 'emerald', iconEmoji: '🦅', iconImage: '' },
+      { id: 'team_2', code: 'الفريق 02', title: 'فريق الأسود', colorKey: 'amber', iconEmoji: '🦁', iconImage: '' },
+      { id: 'team_3', code: 'الفريق 03', title: 'فريق الصقور', colorKey: 'sky', iconEmoji: '⚡', iconImage: '' },
+      { id: 'team_4', code: 'الفريق 04', title: 'فريق الفهود', colorKey: 'rose', iconEmoji: '🐆', iconImage: '' }
+    ];
+
+    function getTodayISO() {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function formatArabicDate(isoStr) {
+      if (!isoStr) return '';
+      try {
+        return new Date(isoStr + 'T00:00:00').toLocaleDateString('ar-DZ', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+      } catch (e) { return isoStr; }
+    }
+
+    function calcDaysBetween(s, e) {
+      if (!s || !e) return 1;
+      const d1 = new Date(s + 'T00:00:00');
+      const d2 = new Date(e + 'T00:00:00');
+      const diff = Math.round((d2 - d1) / 86400000) + 1;
+      return diff > 0 ? diff : 1;
+    }
+
+    const DEFAULT_STATE = {
+      security: { lockEnabled: true, pinCode: '0000', biometricRegistered: false },
+      notifications: { enabled: true, leadMinutes: 10, soundEnabled: true },
+      integrations: { geminiApiKey: '', supabaseUrl: '', supabaseAnonKey: '' },
+      teacher: {
+        name: 'مروان طيبي',
+        school: 'مدرسة النجاح الابتدائية',
+        directorate: 'مديرية التربية لولاية الجلفة',
+        academicYear: '2026 / 2027',
+        activeTerm: 1,
+        terms: {
+          1: { name: 'الفصل الأول', start: '2026-09-21', end: '2026-12-17' },
+          2: { name: 'الفصل الثاني', start: '2027-01-03', end: '2027-03-18' },
+          3: { name: 'الفصل الثالث', start: '2027-04-04', end: '2027-06-25' }
+        },
+        starBonus: 0.125
+      },
+      classes: [
+        { id: 'c1', name: 'السنة الأولى - فوج 1', level: 'السنة الأولى ابتدائي', schedule: [{ dayId: 1, start: '08:30', end: '09:30' }, { dayId: 3, start: '10:00', end: '11:00' }] },
+        { id: 'c2', name: 'السنة الثانية - فوج 1', level: 'السنة الثانية ابتدائي', schedule: [{ dayId: 0, start: '08:30', end: '09:30' }, { dayId: 2, start: '13:30', end: '14:30' }] },
+        { id: 'c3', name: 'السنة الثانية - فوج 2', level: 'السنة الثانية ابتدائي', schedule: [{ dayId: 0, start: '09:30', end: '10:30' }, { dayId: 2, start: '14:30', end: '15:30' }] },
+        { id: 'c4', name: 'السنة الثانية - فوج 3', level: 'السنة الثانية ابتدائي', schedule: [{ dayId: 1, start: '10:00', end: '11:00' }, { dayId: 4, start: '08:30', end: '09:30' }] }
+      ],
+      teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
+      students: [
+        { id: 's1', fullName: 'زكريا أنس', gender: 'M', classId: 'c1', teamId: 'team_1', stars: 3 },
+        { id: 's2', fullName: 'بن علي سارة', gender: 'F', classId: 'c1', teamId: 'team_1', stars: 4 },
+        { id: 's3', fullName: 'مرابط آدم', gender: 'M', classId: 'c1', teamId: 'team_2', stars: 1 },
+        { id: 's4', fullName: 'قاسمي لينا', gender: 'F', classId: 'c1', teamId: 'team_2', stars: 2 }
+      ],
+      teamPoints: { team_1: 5, team_2: 4, team_3: 3, team_4: 4 },
+      exemptions: [],
+      injuries: [],
+      facilities: [
+        { id: 'f1', name: 'الملعب الرياضي', available: true, note: 'أرضية صالحة للأنشطة الجماعية', image: 'https://images.unsplash.com/photo-1518605368461-1ee7e1611d55?auto=format&fit=crop&w=800&q=80' },
+        { id: 'f2', name: 'القاعة الرياضية المغطاة', available: false, note: 'غير متوفرة بالمؤسسة', image: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80' },
+        { id: 'f3', name: 'ساحة المؤسسة المهيأة', available: true, note: 'متاحة للحصص اليومية', image: 'https://images.unsplash.com/photo-1577223625816-7546f13df25d?auto=format&fit=crop&w=800&q=80' },
+        { id: 'f4', name: 'مضمار الجري والسرعة', available: true, note: 'مضمار 60 متر مخطط', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80' }
+      ],
+      calendar: {
+        holidays: [
+          { id: 'h1', title: 'ذكرى اندلاع الثورة التحريرية', date: '2026-11-01', paidHoliday: true, type: 'عيد وطني' },
+          { id: 'h2', title: 'رأس السنة الأمازيغية (يناير)', date: '2027-01-12', paidHoliday: true, type: 'عطلة مدفوعة الأجر' }
+        ]
+      },
+      equipment: [
+        { id: 'eq1', name: 'أقماع صغيرة', count: 24, available: true, image: '' },
+        { id: 'eq2', name: 'أقماع كبيرة', count: 12, available: true, image: '' },
+        { id: 'eq3', name: 'قمصان رياضية (Chasubles)', count: 30, available: true, image: '' },
+        { id: 'eq4', name: 'الصحون (Coupelles)', count: 40, available: true, image: '' },
+        { id: 'eq5', name: 'حلقات (Cerceaux)', count: 16, available: true, image: '' },
+        { id: 'eq6', name: 'حواجز تدريبية', count: 8, available: true, image: '' },
+        { id: 'eq7', name: 'ميقاتية وصافرة', count: 2, available: true, image: '' },
+        { id: 'eq8', name: 'كرات متنوعة', count: 10, available: true, image: '' }
+      ],
+      dailyLogs: [],
+      attendanceRecords: {},
+      assessmentCriteria: [
+        { id: 'ac1', text: 'الاستجابة الفورية للإشارة السمعية والبصرية والانطلاق السريع' },
+        { id: 'ac2', text: 'الحفاظ على التوازن أثناء التنقل وتغيير الاتجاه' },
+        { id: 'ac3', text: 'احترام قواعد اللعبة والتعاون مع أفراد الفريق' }
+      ],
+      assessmentGrades: {},
+      evaluationDeductions: []
+    };
+
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let uiState = {
+      activeTab: 'daily',
+      profileSubTab: 'info',
+      selectedClassId: 'c1',
+      dailySearch: '',
+      dailyFilterClass: '',
+      dailyFilterDomain: '',
+      dailyFilterDate: '',
+      attendanceDate: getTodayISO(),
+      attendanceSearch: '',
+      evalSubTab: 'continuous',
+      evalType: 'diagnostic',
+      evalDate: getTodayISO(),
+      evalSearch: '',
+      selectedStudentForDiag: 's1',
+      sourceSearch: '',
+      exemptionSearch: '',
+      exemptionFilterClass: '',
+      injurySearch: '',
+      injuryFilterClass: '',
+      inspectionDetailSection: 'classes'
+    };
+
+    /*************************************************************************
+     * 1. قاعدة البيانات الدائمة IndexedDB + Supabase
+     *************************************************************************/
+    function openPermanentDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject('No IndexedDB');
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target.error);
+      });
+    }
+
+    async function loadPermanentState() {
+      try {
+        const db = await openPermanentDB();
+        const data = await new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const getReq = tx.objectStore(DB_STORE).get('mainState');
+          getReq.onsuccess = () => resolve(getReq.result);
+          getReq.onerror = () => resolve(null);
+        });
+        if (data) {
+          appState = mergeDeepState(DEFAULT_STATE, data);
+          if (!appState.classes.some(c => c.id === uiState.selectedClassId) && appState.classes[0]) {
+            uiState.selectedClassId = appState.classes[0].id;
+          }
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const ls = localStorage.getItem(BACKUP_LS_KEY);
+        if (ls) appState = mergeDeepState(DEFAULT_STATE, JSON.parse(ls));
+      } catch (e) {}
+    }
+
+    function mergeDeepState(base, saved) {
+      const merged = {
+        ...JSON.parse(JSON.stringify(base)),
+        ...saved,
+        security: { ...base.security, ...(saved.security || {}) },
+        notifications: { ...base.notifications, ...(saved.notifications || {}) },
+        integrations: { ...base.integrations, ...(saved.integrations || {}) },
+        teacher: {
+          ...base.teacher,
+          ...(saved.teacher || {}),
+          terms: { ...base.teacher.terms, ...((saved.teacher && saved.teacher.terms) || {}) }
+        },
+        calendar: { ...base.calendar, ...(saved.calendar || {}) }
+      };
+      if (!merged.teams || merged.teams.length === 0) {
+        merged.teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
+      }
+      const legacyMap = { 'الفريق 01': 'team_1', 'الفريق 02': 'team_2', 'الفريق 03': 'team_3', 'الفريق 04': 'team_4' };
+      merged.students = (merged.students || []).map(s => {
+        const mappedTeam = legacyMap[s.teamId] || s.teamId || merged.teams[0].id;
+        return { ...s, teamId: mappedTeam };
+      });
+      return merged;
+    }
+
+    async function savePermanentState(silent = false) {
+      try { localStorage.setItem(BACKUP_LS_KEY, JSON.stringify(appState)); } catch (e) {}
+      try {
+        const db = await openPermanentDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(JSON.parse(JSON.stringify(appState)), 'mainState');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject();
+        });
+        updateHeaderInfo();
+        if (!silent) showToast('تم الحفظ الدائم في قاعدة البيانات', 'success');
+      } catch (e) {
+        if (!silent) showToast('تم الحفظ في الذاكرة الاحتياطية', 'warning');
+      }
+      pushToSupabaseCloud(true);
+    }
+
+    async function pushToSupabaseCloud(silent = false) {
+      const { supabaseUrl, supabaseAnonKey } = appState.integrations || {};
+      const badge = document.getElementById('cloudSyncIndicator');
+      if (!supabaseUrl || !supabaseAnonKey) {
+        if (!silent) showToast('أدخل رابط ومفتاح Supabase أولاً', 'warning');
+        return;
+      }
+      if (!navigator.onLine) {
+        if (!silent) showToast('لا يوجد اتصال بالإنترنت للمزامنة', 'warning');
+        return;
+      }
+      try {
+        const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/eps_backups`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'apikey': supabaseAnonKey,
+            'Authorization': `Bearer ${supabaseAnonKey}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({ id: 'teacher_primary', payload: appState, updated_at: new Date().toISOString() })
+        });
+        if (res.ok) {
+          if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Supabase متصل ✓</span>`;
+          if (!silent) showToast('تم رفع ومزامنة جميع البيانات مع سحابة Supabase!', 'success');
+        }
+      } catch (e) {}
+    }
+
+    async function pullFromSupabaseCloud() {
+      const { supabaseUrl, supabaseAnonKey } = appState.integrations || {};
+      if (!supabaseUrl || !supabaseAnonKey) {
+        showToast('أدخل رابط ومفتاح Supabase أولاً', 'warning');
+        return;
+      }
+      try {
+        const url = `${supabaseUrl.replace(/\/$/, '')}/rest/v1/eps_backups?id=eq.teacher_primary&select=payload`;
+        const res = await fetch(url, { headers: { 'apikey': supabaseAnonKey, 'Authorization': `Bearer ${supabaseAnonKey}` } });
+        const rows = await res.json();
+        if (rows && rows[0] && rows[0].payload) {
+          appState = mergeDeepState(DEFAULT_STATE, rows[0].payload);
+          await savePermanentState(true);
+          renderCurrentTab();
+          showToast('تم استرجاع قاعدة البيانات من سحابة Supabase بنجاح!', 'success');
+        }
+      } catch (e) { showToast('خطأ في الاسترجاع من Supabase', 'error'); }
+    }
+
+    /*************************************************************************
+     * 2. محرك الإشعارات والتذكير لمواعيد الحصص
+     *************************************************************************/
+    const firedNotificationsCache = new Set();
+
+    async function requestPhoneNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('المتصفح لا يدعم إشعارات النظام، سيظهر تنبيه صوتي ومرئي داخل التطبيق.', 'warning');
+        return false;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        appState.notifications.enabled = true;
+        await savePermanentState(true);
+        showToast('تم تفعيل إشعارات الهاتف بنجاح!', 'success');
+        return true;
+      } else {
+        showToast('يرجى السماح بالإشعارات من إعدادات المتصفح في هاتفك.', 'warning');
+        return false;
+      }
+    }
+
+    function sendPhoneNotification(title, bodyText) {
+      showToast(`${title}: ${bodyText}`, 'warning');
+      if (appState.notifications?.soundEnabled) playBellChime();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body: bodyText, icon: 'icon.png', badge: 'icon.png', vibrate: [200, 100, 200] }); } catch (e) {}
+      }
+    }
+
+    function playBellChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.35, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.65);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.65);
+      } catch (e) {}
+    }
+
+    function testSessionNotificationNow() {
+      const cls = appState.classes[0];
+      const slot = cls?.schedule?.[0];
+      const msg = cls && slot
+        ? `تذكير تجريبي: حصة ${cls.name} تبدأ الساعة ${slot.start} (تذكير قبل ${appState.notifications.leadMinutes} دقائق).`
+        : 'تذكير تجريبي: نظام إشعارات الحصص يعمل بنجاح!';
+      sendPhoneNotification('⏰ الرفيق البيداغوجي (EPS)', msg);
+    }
+
+    function checkScheduledSessionsReminder() {
+      if (!appState.notifications?.enabled) return;
+      const todayISO = getTodayISO();
+      if (getHolidayForDate(todayISO)) return;
+
+      const now = new Date();
+      const todayDay = now.getDay();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const lead = Number(appState.notifications.leadMinutes || 10);
+
+      for (const cls of appState.classes) {
+        for (const slot of (cls.schedule || [])) {
+          if (Number(slot.dayId) !== todayDay || !slot.start) continue;
+          const [hh, mm] = slot.start.split(':').map(Number);
+          const sessionStartMin = hh * 60 + mm;
+          const reminderMin = sessionStartMin - lead;
+          const uniqueKey = `${todayISO}_${cls.id}_${slot.start}`;
+
+          if (nowMinutes >= reminderMin && nowMinutes <= sessionStartMin && !firedNotificationsCache.has(uniqueKey)) {
+            firedNotificationsCache.add(uniqueKey);
+            const diff = sessionStartMin - nowMinutes;
+            const timeLabel = diff <= 0 ? 'تبدأ الآن!' : `تبدأ بعد ${diff} دقيقة (${slot.start})`;
+            sendPhoneNotification(`🏃 موعد حصة: ${cls.name}`, `حصة التربية البدنية ${timeLabel}`);
+          }
+        }
+      }
+    }
+
+    function getUpcomingSessionSummary() {
+      const todayISO = getTodayISO();
+      const todayHoliday = getHolidayForDate(todayISO);
+      if (todayHoliday) return `🎉 عطلة رسمية مدفوعة الأجر: ${todayHoliday.title}`;
+      const now = new Date();
+      const todayDay = now.getDay();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      let todaySlots = [];
+      for (const cls of appState.classes) {
+        for (const s of (cls.schedule || [])) {
+          if (Number(s.dayId) === todayDay && s.start) {
+            const [hh, mm] = s.start.split(':').map(Number);
+            todaySlots.push({ clsName: cls.name, start: s.start, end: s.end, startMin: hh * 60 + mm });
+          }
+        }
+      }
+      todaySlots.sort((a, b) => a.startMin - b.startMin);
+      const nextToday = todaySlots.find(x => x.startMin + 45 >= nowMinutes);
+      return nextToday ? `اليوم: ${nextToday.clsName} • التوقيت: ${nextToday.start} - ${nextToday.end}` : 'لا توجد حصة متبقية اليوم';
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-[#0F5C5E]' : type === 'warning' ? 'bg-[#C47D3B]' : 'bg-rose-700';
+      el.className = `pointer-events-auto ${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-extrabold stagger-in flex items-center gap-2`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-white"></span><span>${msg}</span>`;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3000);
+    }
+
+    function updateHeaderInfo() {
+      const t = appState.teacher;
+      const termObj = t.terms[t.activeTerm || 1] || t.terms[1];
+      document.getElementById('headerSchoolInfo').textContent = `${t.school} • أ. ${t.name} • ${termObj.name}`;
+      const badge = document.getElementById('cloudSyncIndicator');
+      if (badge && appState.integrations?.supabaseUrl) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>IndexedDB + Supabase</span>`;
+      }
+    }
+
+    function getTeamObj(teamId) {
+      return (appState.teams || DEFAULT_TEAMS).find(t => t.id === teamId) || (appState.teams || DEFAULT_TEAMS)[0];
+    }
+
+    function getTeamTitle(teamId) {
+      const found = getTeamObj(teamId);
+      if (!found) return 'فريق';
+      return `${found.iconEmoji || '🏅'} ${found.title}`;
+    }
+
+    function getTeamPalette(colorKey) {
+      return TEAM_COLOR_PALETTE.find(p => p.key === colorKey) || TEAM_COLOR_PALETTE[0];
+    }
+
+    function getCriterionLabel(cid) {
+      const found = EVAL_CRITERIA_5.find(c => c.id === cid);
+      return found ? found.label : cid;
+    }
+
+    function getActiveExemption(studentId, dateStr) {
+      return (appState.exemptions || []).find(ex => {
+        if (ex.studentId !== studentId) return false;
+        if (ex.startDate && dateStr < ex.startDate) return false;
+        if (ex.endDate && dateStr > ex.endDate) return false;
+        return true;
+      }) || null;
+    }
+
+    /*************************************************************************
+     * 3. الرزنامة وحساب الحصص والتقويم
+     *************************************************************************/
+    function getHolidayForDate(dateStr) {
+      if (!dateStr) return null;
+      return (appState.calendar.holidays || []).find(h => h.date === dateStr) || null;
+    }
+
+    function getActiveTermDates() {
+      const t = appState.teacher;
+      return t.terms[t.activeTerm || 1] || { start: '2026-09-21', end: '2026-12-17' };
+    }
+
+    function calculateTermSessionsCount(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls || !cls.schedule || cls.schedule.length === 0) return 20;
+      const termDates = getActiveTermDates();
+      const start = new Date(termDates.start + 'T00:00:00');
+      const end = new Date(termDates.end + 'T00:00:00');
+      if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) return 20;
+
+      const dayCounts = {};
+      cls.schedule.forEach(s => { const d = Number(s.dayId); dayCounts[d] = (dayCounts[d] || 0) + 1; });
+      const holidaySet = new Set((appState.calendar.holidays || []).map(h => h.date));
+      let count = 0;
+      const cur = new Date(start);
+      while (cur <= end) {
+        const iso = new Date(cur.getTime() - cur.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        if (dayCounts[cur.getDay()] && !holidaySet.has(iso)) count += dayCounts[cur.getDay()];
+        cur.setDate(cur.getDate() + 1);
+      }
+      return Math.max(count, 1);
+    }
+
+    function getSingleDeductionValue(classId) {
+      return Number((2 / calculateTermSessionsCount(classId)).toFixed(4));
+    }
+
+    function calculateStudentScore(student) {
+      const N = calculateTermSessionsCount(student.classId);
+      const unitPenalty = 2 / N;
+      const criteriaBreakdown = {};
+      EVAL_CRITERIA_5.forEach(c => {
+        criteriaBreakdown[c.id] = { label: c.label, max: 2, deducted: 0, remaining: 2, count: 0 };
+      });
+
+      const logs = appState.evaluationDeductions.filter(d => !getHolidayForDate(d.date) && d.studentId === student.id);
+      logs.forEach(d => {
+        if (criteriaBreakdown[d.criterionId]) {
+          criteriaBreakdown[d.criterionId].deducted += Number(d.amount || 0);
+          criteriaBreakdown[d.criterionId].count += 1;
+        }
+      });
+
+      let baseSum = 0;
+      Object.keys(criteriaBreakdown).forEach(cid => {
+        const item = criteriaBreakdown[cid];
+        item.remaining = Math.max(0, Number((item.max - item.deducted).toFixed(3)));
+        baseSum += item.remaining;
+      });
+
+      const bonus = (student.stars || 0) >= 4 ? Number(appState.teacher.starBonus || 0.125) : 0;
+      const finalScore = Math.min(10, Number((baseSum + bonus).toFixed(2)));
+      return { sessionsCount: N, unitPenalty: Number(unitPenalty.toFixed(3)), criteriaBreakdown, baseSum: Number(baseSum.toFixed(2)), bonus, finalScore, logs };
+    }
+
+    function syncAttendanceToEvaluation(dateStr, classId) {
+      const key = `${dateStr}_${classId}`;
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
+      appState.evaluationDeductions = appState.evaluationDeductions.filter(
+        d => !(d.source === 'attendance' && d.date === dateStr && d.classId === classId)
+      );
+      if (getHolidayForDate(dateStr) || rec.dayStatus === 'teacher_absent' || rec.dayStatus === 'holiday') return;
+
+      const penalty = getSingleDeductionValue(classId);
+      (rec.absentStudents || []).forEach(studentId => {
+        if (!getActiveExemption(studentId, dateStr)) {
+          appState.evaluationDeductions.push({
+            id: 'ded_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            studentId, classId, date: dateStr, criterionId: 'absences',
+            amount: penalty, note: 'غياب مسجل في دفتر الغيابات', source: 'attendance'
+          });
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 4. شاشة البداية والقفل والبصمة
+     *************************************************************************/
+    let splashDone = false;
+    function finishSplash() {
+      if (splashDone) return;
+      splashDone = true;
+      const splash = document.getElementById('splashScreen');
+      if (splash) { splash.style.opacity = '0'; setTimeout(() => splash.classList.add('hidden'), 400); }
+      checkAndShowLockScreen();
+    }
+
+    function checkAndShowLockScreen() {
+      if (!appState.security.lockEnabled) return;
+      const unlockUntil = Number(localStorage.getItem(UNLOCK_UNTIL_KEY) || 0);
+      if (Date.now() < unlockUntil) return;
+
+      const hr = new Date().getHours();
+      document.getElementById('welcomeGreeting').textContent = `${hr < 12 ? 'صباح النشاط والحيوية' : 'مساء النشاط والحيوية'} أ. ${appState.teacher.name}`;
+      document.getElementById('welcomeSubtext').textContent = `${appState.teacher.school} • ${formatArabicDate(getTodayISO())}`;
+      document.getElementById('nextSessionText').textContent = getUpcomingSessionSummary();
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+
+    function unlockAppSuccess() {
+      if (document.getElementById('keepUnlockedChk')?.checked) {
+        localStorage.setItem(UNLOCK_UNTIL_KEY, String(Date.now() + 45 * 60 * 1000));
+      } else localStorage.removeItem(UNLOCK_UNTIL_KEY);
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('pinInput').value = '';
+      showToast('مرحباً بك في الرفيق البيداغوجي!', 'success');
+    }
+
+    function lockAppNow() {
+      localStorage.removeItem(UNLOCK_UNTIL_KEY);
+      checkAndShowLockScreen();
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+
+    function verifyPinCode() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === String(appState.security.pinCode || '0000')) unlockAppSuccess();
+      else { showToast('رمز PIN غير صحيح!', 'error'); document.getElementById('pinInput').value = ''; }
+    }
+
+    async function triggerBiometricAuth() {
+      const msgEl = document.getElementById('biometricStatusMsg');
+      if (!window.PublicKeyCredential || !window.isSecureContext) {
+        msgEl.textContent = 'استخدم رمز PIN المحفوظ أدناه.';
+        return;
+      }
+      try {
+        const challenge = new Uint8Array(32);
+        window.crypto.getRandomValues(challenge);
+        if (!appState.security.biometricRegistered) {
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge,
+              rp: { name: 'الرفيق البيداغوجي EPS' },
+              user: { id: new Uint8Array(16), name: 'teacher@eps', displayName: appState.teacher.name },
+              pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+              authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+              timeout: 30000
+            }
+          });
+          if (cred) { appState.security.biometricRegistered = true; await savePermanentState(true); unlockAppSuccess(); }
+        } else {
+          await navigator.credentials.get({ publicKey: { challenge, userVerification: 'required', timeout: 30000 } });
+          unlockAppSuccess();
+        }
+      } catch (err) { msgEl.textContent = 'لم يتم التحقق بالبصمة (أدخل رمز PIN المحفوظ أدناه).'; }
+    }
+
+    /*************************************************************************
+     * 5. التنقل والعرض
+     *************************************************************************/
+    function switchMainTab(tabId) {
+      uiState.activeTab = tabId;
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-[#0F5C5E] shadow'
+          : 'nav-btn-desktop px-3.5 py-2 rounded-xl text-xs font-bold text-teal-100 hover:bg-white/10';
+      });
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-black bg-[#E6F2F2] text-[#0F5C5E]'
+          : 'nav-btn-mobile flex flex-col items-center py-1 rounded-xl text-[9px] font-bold text-slate-500';
+      });
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      const main = document.getElementById('appMainContent');
+      main.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = 'stagger-in';
+
+      if (uiState.activeTab === 'daily') wrap.innerHTML = renderDailyLogView();
+      else if (uiState.activeTab === 'attendance') wrap.innerHTML = renderAttendanceView();
+      else if (uiState.activeTab === 'evaluation') wrap.innerHTML = renderEvaluationView();
+      else if (uiState.activeTab === 'teams') wrap.innerHTML = renderTeams3DView();
+      else if (uiState.activeTab === 'source') wrap.innerHTML = renderSourceDatabaseView();
+      else if (uiState.activeTab === 'inspection') wrap.innerHTML = renderInspectionView();
+      else if (uiState.activeTab === 'profile') wrap.innerHTML = renderProfileView();
+
+      main.appendChild(wrap);
+    }
+
+    /*************************************************************************
+     * 6. الدفتر اليومي
+     *************************************************************************/
+    function renderDailyLogView() {
+      let logs = [...appState.dailyLogs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (uiState.dailyFilterClass) logs = logs.filter(l => l.classId === uiState.dailyFilterClass);
+      if (uiState.dailyFilterDomain) logs = logs.filter(l => l.domain === uiState.dailyFilterDomain);
+      if (uiState.dailyFilterDate) logs = logs.filter(l => l.date === uiState.dailyFilterDate);
+      if (uiState.dailySearch.trim()) {
+        const q = uiState.dailySearch.trim();
+        logs = logs.filter(l => (l.resource || '').includes(q) || (l.notes || '').includes(q) || (l.className || '').includes(q));
+      }
+
+      const todayHoliday = getHolidayForDate(getTodayISO());
+
+      return `
+        <div class="bg-gradient-to-l from-[#0F5C5E] to-[#136F72] rounded-3xl p-5 text-white shadow-xl mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block bg-white/15 text-teal-100 text-xs font-bold px-3 py-1 rounded-full mb-1">كراس المتابعة اليومية</span>
+            <h2 class="text-xl sm:text-2xl font-black">الدفتر اليومي للحصص المنجزة</h2>
+            <p class="text-teal-100/90 text-xs mt-1">فلترة وبحث متقدم، حفظ ثابت للتاريخ، وعرض الميدان وحالة الطقس مع التصدير والاستيراد.</p>
+          </div>
+          <button onclick="openAddDailyModal()" class="spring-btn w-full sm:w-auto bg-[#C47D3B] hover:bg-[#9E6129] text-white font-black px-5 py-3 rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm">
+            <span>+ إضافة حصة منجزة</span>
+          </button>
+        </div>
+
+        ${todayHoliday ? `
+          <div class="bg-amber-100 border-r-4 border-amber-600 text-amber-950 p-3.5 rounded-2xl mb-4 flex items-center justify-between gap-2 text-xs font-extrabold">
+            <span>🎉 تنبيه الرزنامة: اليوم (${formatArabicDate(getTodayISO())}) يوافق <strong>${todayHoliday.title}</strong> (${todayHoliday.type}).</span>
+            <button onclick="logHolidayInDaily('${todayHoliday.date}', '${todayHoliday.title}')" class="bg-amber-700 text-white px-3 py-1.5 rounded-xl shrink-0">تدوين في الدفتر</button>
+          </div>
+        ` : ''}
+
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input type="text" value="${uiState.dailySearch}" oninput="uiState.dailySearch=this.value; renderCurrentTab()" placeholder="🔍 بحث في المورد أو الملاحظات..." class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]" />
+            <select onchange="uiState.dailyFilterClass=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]">
+              <option value="">كل الأفواج / الأقسام</option>
+              ${appState.classes.map(c => `<option value="${c.id}" ${uiState.dailyFilterClass === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <select onchange="uiState.dailyFilterDomain=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]">
+              <option value="">كل الميادين</option>
+              ${DOMAINS_LIST.map(d => `<option value="${d}" ${uiState.dailyFilterDomain === d ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+            <div class="flex gap-1">
+              <input type="date" value="${uiState.dailyFilterDate}" onchange="uiState.dailyFilterDate=this.value; renderCurrentTab()" class="flex-1 rounded-xl border px-2.5 py-2 text-xs font-bold bg-[#F4F8F8]" />
+              ${(uiState.dailySearch || uiState.dailyFilterClass || uiState.dailyFilterDomain || uiState.dailyFilterDate) ? `
+                <button onclick="uiState.dailySearch=''; uiState.dailyFilterClass=''; uiState.dailyFilterDomain=''; uiState.dailyFilterDate=''; renderCurrentTab()" class="bg-rose-100 text-rose-700 px-2.5 rounded-xl text-xs font-black" title="مسح الفلاتر">✕</button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <span class="text-xs font-extrabold text-[#0F5C5E] bg-[#E6F2F2] px-3 py-1.5 rounded-xl">النتائج المعروضة: ${logs.length}</span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportDailyXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📊 تصدير Excel (.xlsx)</button>
+              <button onclick="exportDailyWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📄 تصدير Word (.doc)</button>
+              <label class="spring-btn cursor-pointer bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">
+                <span>📥 استيراد Excel</span>
+                <input type="file" accept=".xlsx,.xls,.csv" onchange="importDailyFromExcel(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${logs.length === 0 ? `<div class="col-span-full bg-white rounded-3xl p-8 text-center text-slate-400 text-sm font-bold border">لا توجد حصص مطابقة لخيارات البحث أو الفلترة.</div>` : logs.map(log => {
+            const cls = appState.classes.find(c => c.id === log.classId);
+            const isHol = log.isHolidayEntry;
+            return `
+              <div class="interactive-card bg-white rounded-2xl p-4 shadow-sm border ${isHol ? 'border-amber-400 bg-amber-50/40' : 'border-teal-900/10'} flex flex-col justify-between">
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="${isHol ? 'bg-amber-600 text-white' : 'bg-[#E6F2F2] text-[#0F5C5E]'} text-xs font-extrabold px-2.5 py-1 rounded-full">${isHol ? '🎉 عطلة مدفوعة الأجر' : (cls ? cls.name : (log.className || 'فوج تربوي'))}</span>
+                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-lg">📅 ${formatArabicDate(log.date)} (${log.date}) • <strong>${log.time || ''}</strong></span>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+                    <span class="text-[11px] font-extrabold text-[#9E6129] bg-[#FBF3EB] border border-amber-200 px-2.5 py-1 rounded-lg">🎯 الميدان: ${log.domain}</span>
+                    <span class="text-[11px] font-extrabold text-sky-900 bg-sky-50 border border-sky-200 px-2.5 py-1 rounded-lg">${log.weather || '☀️ مشمس وملائم'}</span>
+                  </div>
+
+                  <p class="text-xs sm:text-sm text-slate-800 font-bold bg-slate-50 p-2.5 rounded-xl border border-slate-100"><strong>المورد المعرفي:</strong> ${log.resource}</p>
+                  ${log.notes ? `<p class="text-xs text-slate-600 mt-2 bg-amber-50/40 p-2 rounded-lg"><strong>الملاحظات:</strong> ${log.notes}</p>` : ''}
+                </div>
+                <div class="mt-3 pt-2 border-t border-slate-100 flex justify-between items-center">
+                  <button onclick="openEditDailyModal('${log.id}')" class="text-xs font-bold text-[#0F5C5E] px-2 py-1 rounded hover:bg-teal-50">تعديل</button>
+                  <button onclick="deleteDailyLog('${log.id}')" class="text-xs font-bold text-rose-600 px-2 py-1 rounded hover:bg-rose-50">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function logHolidayInDaily(dateStr, title) {
+      appState.dailyLogs.push({
+        id: 'dl_hol_' + Date.now(), date: dateStr, time: 'طيلة اليوم', classId: '', className: 'جميع الأفواج',
+        domain: 'عطلة رسمية', weather: '—', resource: `عطلة رسمية مدفوعة الأجر بمناسبة: ${title}`,
+        notes: 'مسجل تلقائياً من الرزنامة البيداغوجية.', isHolidayEntry: true
+      });
+      savePermanentState(); renderCurrentTab();
+    }
+
+    function openAddDailyModal() {
+      const today = getTodayISO();
+      const cls0 = appState.classes[0];
+      const defTime = cls0?.schedule?.[0] ? `${cls0.schedule[0].start} - ${cls0.schedule[0].end}` : '08:30 - 09:30';
+      openModal(`
+        <h3 class="text-lg font-black text-[#0F5C5E] mb-3">إضافة حصة منجزة (تاريخ يدوي ثابت)</h3>
+        <form onsubmit="submitDailyLog(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-[#0F2942] mb-1">📅 التاريخ</label>
+              <input id="dlDate" type="date" value="${today}" required class="w-full rounded-xl border border-teal-600/30 px-3 py-2 text-sm font-black bg-[#F4F8F8]" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-[#0F2942] mb-1">⏰ التوقيت</label>
+              <input id="dlTime" type="text" value="${defTime}" required class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">الفوج (القسم التربوي)</label>
+              <select id="dlClass" onchange="autoFillClassTime(this.value)" class="w-full rounded-xl border px-2.5 py-2 text-xs font-bold bg-white">
+                ${appState.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">🎯 الميدان</label>
+              <select id="dlDomain" class="w-full rounded-xl border px-2.5 py-2 text-xs font-bold bg-white">
+                ${DOMAINS_LIST.map(d => `<option value="${d}">${d}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">🌤️ حالة الطقس</label>
+              <select id="dlWeather" class="w-full rounded-xl border px-2.5 py-2 text-xs font-bold bg-white">
+                ${WEATHER_LIST.map(w => `<option value="${w}">${w}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">المورد المعرفي</label>
+            <textarea id="dlResource" rows="2" required placeholder="اكتب المورد المعرفي للحصة..." class="w-full rounded-xl border px-3 py-2 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الملاحظات</label>
+            <textarea id="dlNotes" rows="2" placeholder="ملاحظات سير الحصة..." class="w-full rounded-xl border px-3 py-2 text-sm"></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100">إلغاء</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#0F5C5E] text-white">حفظ الحصة بهذا التاريخ</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function autoFillClassTime(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const dStr = document.getElementById('dlDate')?.value;
+      const dayOfWeek = dStr ? new Date(dStr + 'T00:00:00').getDay() : -1;
+      const matchingSlot = (cls?.schedule || []).find(s => Number(s.dayId) === dayOfWeek) || cls?.schedule?.[0];
+      if (matchingSlot) document.getElementById('dlTime').value = `${matchingSlot.start} - ${matchingSlot.end}`;
+    }
+
+    function submitDailyLog(e) {
+      e.preventDefault();
+      const d = document.getElementById('dlDate').value;
+      const clsId = document.getElementById('dlClass').value;
+      const cls = appState.classes.find(c => c.id === clsId);
+      const hol = getHolidayForDate(d);
+
+      appState.dailyLogs.push({
+        id: 'dl_' + Date.now(), date: d, time: document.getElementById('dlTime').value.trim(),
+        classId: clsId, className: cls ? cls.name : '',
+        domain: hol ? 'عطلة رسمية' : document.getElementById('dlDomain').value,
+        weather: document.getElementById('dlWeather').value,
+        resource: hol ? `عطلة رسمية مدفوعة الأجر (${hol.title})` : document.getElementById('dlResource').value.trim(),
+        notes: document.getElementById('dlNotes').value.trim(), isHolidayEntry: Boolean(hol)
+      });
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function openEditDailyModal(logId) {
+      const log = appState.dailyLogs.find(l => l.id === logId);
+      if (!log) return;
+      openModal(`
+        <h3 class="text-lg font-black text-[#0F5C5E] mb-3">تعديل الحصة المسجلة</h3>
+        <form onsubmit="updateDailyLog(event, '${log.id}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <input id="edDlDate" type="date" value="${log.date}" required class="rounded-xl border px-3 py-2 text-sm font-bold" />
+            <input id="edDlTime" type="text" value="${log.time}" required class="rounded-xl border px-3 py-2 text-sm font-bold" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="edDlClass" class="rounded-xl border px-2 py-2 text-xs font-bold bg-white">
+              ${appState.classes.map(c => `<option value="${c.id}" ${c.id === log.classId ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <select id="edDlDomain" class="rounded-xl border px-2 py-2 text-xs font-bold bg-white">
+              ${DOMAINS_LIST.map(d => `<option value="${d}" ${d === log.domain ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+            <select id="edDlWeather" class="rounded-xl border px-2 py-2 text-xs font-bold bg-white">
+              ${WEATHER_LIST.map(w => `<option value="${w}" ${w === log.weather ? 'selected' : ''}>${w}</option>`).join('')}
+            </select>
+          </div>
+          <textarea id="edDlResource" rows="2" required class="w-full rounded-xl border px-3 py-2 text-sm">${log.resource}</textarea>
+          <textarea id="edDlNotes" rows="2" class="w-full rounded-xl border px-3 py-2 text-sm">${log.notes || ''}</textarea>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100">إلغاء</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#0F5C5E] text-white">حفظ التعديل</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function updateDailyLog(e, logId) {
+      e.preventDefault();
+      const log = appState.dailyLogs.find(l => l.id === logId);
+      if (!log) return;
+      const clsId = document.getElementById('edDlClass').value;
+      const cls = appState.classes.find(c => c.id === clsId);
+      log.date = document.getElementById('edDlDate').value;
+      log.time = document.getElementById('edDlTime').value.trim();
+      log.classId = clsId; log.className = cls ? cls.name : '';
+      log.domain = document.getElementById('edDlDomain').value;
+      log.weather = document.getElementById('edDlWeather').value;
+      log.resource = document.getElementById('edDlResource').value.trim();
+      log.notes = document.getElementById('edDlNotes').value.trim();
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function deleteDailyLog(id) {
+      appState.dailyLogs = appState.dailyLogs.filter(l => l.id !== id);
+      savePermanentState(); renderCurrentTab();
+    }
+
+    /*************************************************************************
+     * 7. دفتر الغيابات والحضور
+     *************************************************************************/
+    function renderAttendanceView() {
+      const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
+      const dateStr = uiState.attendanceDate || getTodayISO();
+      const holidayObj = getHolidayForDate(dateStr);
+      const key = `${dateStr}_${classId}`;
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
+      const students = appState.students.filter(s => s.classId === classId && s.fullName.includes(uiState.attendanceSearch.trim()));
+
+      return `
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-teal-900/10 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-[#0F5C5E]">دفتر الغيابات والحضور</h2>
+              <p class="text-xs text-slate-500">تتجدد القائمة تلقائياً مع كل تاريخ جديد وتُحفظ كل غيابات التلميذ بتواريخها.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportAttendanceXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 تصدير Excel</button>
+              <button onclick="exportAttendanceWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 تصدير Word</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+            <select onchange="uiState.selectedClassId=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs sm:text-sm font-extrabold bg-[#F4F8F8]">
+              ${appState.classes.map(c => `<option value="${c.id}" ${c.id === classId ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <input type="date" value="${dateStr}" onchange="uiState.attendanceDate=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold bg-slate-50" />
+            <input type="text" value="${uiState.attendanceSearch}" oninput="uiState.attendanceSearch=this.value; renderCurrentTab()" placeholder="🔍 بحث عن تلميذ..." class="rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold bg-slate-50" />
+          </div>
+
+          ${holidayObj ? `
+            <div class="bg-amber-100 border border-amber-400 text-amber-950 p-4 rounded-2xl text-center font-black text-sm">
+              🎉 هذا اليوم (${formatArabicDate(dateStr)}) مسجل كـ <u>${holidayObj.type}: ${holidayObj.title}</u>.
+            </div>
+          ` : `
+            <div class="flex flex-wrap items-center gap-2 bg-[#F4F8F8] p-2.5 rounded-2xl">
+              <button onclick="setAttendanceDayStatus('normal')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'normal' ? 'bg-[#0F5C5E] text-white' : 'bg-white text-slate-600'}">يوم دراسة عادي</button>
+              <button onclick="setAttendanceDayStatus('teacher_absent')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'teacher_absent' ? 'bg-amber-600 text-white' : 'bg-white text-amber-800'}">تغيّب الأستاذ</button>
+              <button onclick="setAttendanceDayStatus('holiday')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'holiday' ? 'bg-[#0F2942] text-white' : 'bg-white text-[#0F2942]'}">عطلة طارئة</button>
+            </div>
+          `}
+        </div>
+
+        ${!holidayObj ? `
+          <div class="space-y-2">
+            ${students.map((st, idx) => {
+              const isAbsent = (rec.absentStudents || []).includes(st.id);
+              const activeEx = getActiveExemption(st.id, dateStr);
+              return `
+                <div class="interactive-card bg-white rounded-2xl p-3 shadow-xs border ${isAbsent ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-[#E6F2F2] text-[#0F5C5E] font-black text-xs flex items-center justify-center">${idx + 1}</span>
+                    <div>
+                      <div class="font-extrabold text-sm text-[#0F2942]">
+                        ${st.fullName}
+                        <span class="text-[10px] bg-teal-50 text-[#0F5C5E] border border-teal-200 px-2 py-0.5 rounded-full mr-1">${getTeamTitle(st.teamId)}</span>
+                      </div>
+                      ${activeEx ? `<div class="text-[11px] text-amber-700 font-bold mt-0.5">🩺 معفى طبياً (${activeEx.reason}) — محمي من خصم الغياب</div>` : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="toggleStudentAbsence('${st.id}', false)" class="spring-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${!isAbsent ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">حاضر</button>
+                    <button onclick="toggleStudentAbsence('${st.id}', true)" class="spring-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${isAbsent ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}">غائب</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function setAttendanceDayStatus(status) {
+      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
+      rec.dayStatus = status;
+      appState.attendanceRecords[key] = rec;
+      syncAttendanceToEvaluation(uiState.attendanceDate, uiState.selectedClassId);
+      savePermanentState(); renderCurrentTab();
+    }
+
+    function toggleStudentAbsence(studentId, makeAbsent) {
+      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
+      const set = new Set(rec.absentStudents || []);
+      makeAbsent ? set.add(studentId) : set.delete(studentId);
+      rec.absentStudents = Array.from(set);
+      appState.attendanceRecords[key] = rec;
+      syncAttendanceToEvaluation(uiState.attendanceDate, uiState.selectedClassId);
+      savePermanentState(true);
+      showToast(makeAbsent ? `سُجل الغياب ليوم ${uiState.attendanceDate}` : 'تم تسجيل الحضور', makeAbsent ? 'warning' : 'success');
+      renderCurrentTab();
+    }
+
+    /*************************************************************************
+     * 8. التقويم والتقييم (المستمر + التشخيصي والتحصيلي مع استيراد معايير Word/Excel لكل الأقسام)
+     *************************************************************************/
+    function renderEvaluationView() {
+      return `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-[#0F5C5E]">دفتر التقويم والتقييم البيداغوجي</h2>
+            <p class="text-xs text-slate-500">توثيق كل خصم بالتاريخ والمعيار، والتقويم التشخيصي والتحصيلي لكافة الأقسام.</p>
+          </div>
+          <div class="flex bg-[#F4F8F8] p-1 rounded-2xl">
+            <button onclick="uiState.evalSubTab='continuous'; renderCurrentTab()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${uiState.evalSubTab === 'continuous' ? 'bg-[#0F5C5E] text-white shadow' : 'text-slate-600'}">التقييم المستمر (/10)</button>
+            <button onclick="uiState.evalSubTab='diagnostic'; renderCurrentTab()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${uiState.evalSubTab === 'diagnostic' ? 'bg-[#0F5C5E] text-white shadow' : 'text-slate-600'}">التقويم (تشخيصي / تحصيلي)</button>
+          </div>
+        </div>
+        ${uiState.evalSubTab === 'continuous' ? renderContinuousEvalSection() : renderDiagnosticSection()}
+      `;
+    }
+
+    function renderContinuousEvalSection() {
+      const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
+      const evalDate = uiState.evalDate || getTodayISO();
+      const hol = getHolidayForDate(evalDate);
+      const N = calculateTermSessionsCount(classId);
+      const unitPenalty = getSingleDeductionValue(classId);
+      const activeTermObj = appState.teacher.terms[appState.teacher.activeTerm || 1];
+      const students = appState.students.filter(s => s.classId === classId && s.fullName.includes(uiState.evalSearch.trim()));
+
+      return `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold text-[#0F5C5E] bg-[#E6F2F2] px-3 py-1.5 rounded-xl">الفصل النشط: ${activeTermObj.name} • الحصص (N): ${N} • الخصم: -${unitPenalty.toFixed(3)}</span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportEvaluationXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📊 تصدير Excel موثق</button>
+              <button onclick="exportEvaluationWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📄 تصدير Word موثق</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select onchange="uiState.selectedClassId=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs sm:text-sm font-extrabold bg-[#F4F8F8]">
+              ${appState.classes.map(c => `<option value="${c.id}" ${c.id === classId ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <input type="date" value="${evalDate}" onchange="uiState.evalDate=this.value; renderCurrentTab()" class="w-full rounded-xl border border-teal-600/30 px-3 py-2 text-xs sm:text-sm font-black bg-[#F4F8F8]" />
+            <input type="text" value="${uiState.evalSearch}" oninput="uiState.evalSearch=this.value; renderCurrentTab()" placeholder="🔍 بحث بالاسم..." class="rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold bg-slate-50" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${students.map(st => {
+            const sc = calculateStudentScore(st);
+            const stars = st.stars || 0;
+            return `
+              <div class="interactive-card bg-white rounded-3xl p-4 shadow-sm border ${stars >= 4 ? 'border-[#C47D3B] ring-2 ring-[#C47D3B]/20' : 'border-teal-900/10'}">
+                <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                  <div>
+                    <h3 class="text-base font-black text-[#0F2942]">${st.fullName}</h3>
+                    <span class="text-[11px] text-[#0F5C5E] font-bold">${getTeamTitle(st.teamId)}</span>
+                  </div>
+                  <div class="flex items-center gap-0.5">
+                    ${[1, 2, 3, 4].map(n => `
+                      <button onclick="toggleStudentStar('${st.id}', ${n})" class="spring-btn p-0.5 text-lg ${n <= stars ? 'text-[#C47D3B]' : 'text-slate-300'}">★</button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="mt-2.5 space-y-1.5">
+                  ${EVAL_CRITERIA_5.map(crit => {
+                    const cInfo = sc.criteriaBreakdown[crit.id];
+                    const todayDed = appState.evaluationDeductions.find(d => d.studentId === st.id && d.criterionId === crit.id && d.date === evalDate);
+                    const critDates = sc.logs.filter(l => l.criterionId === crit.id).map(l => l.date);
+                    return `
+                      <div class="p-2 rounded-xl text-xs ${todayDed ? 'bg-rose-50 border border-rose-200' : 'bg-[#F4F8F8]'}">
+                        <div class="flex items-center justify-between gap-2">
+                          <div>
+                            <div class="font-extrabold text-[#0F2942]">${crit.label}</div>
+                            <div class="text-[10px] text-slate-500">الرصيد: <strong class="text-[#0F5C5E]">${cInfo.remaining.toFixed(2)} / 2</strong></div>
+                          </div>
+                          <button ${hol ? 'disabled' : ''} onclick="toggleDailyCriterionDeduction('${st.id}', '${crit.id}')" class="spring-btn px-2.5 py-1 rounded-lg font-extrabold shrink-0 ${todayDed ? 'bg-rose-600 text-white' : 'bg-white border text-slate-700'}">
+                            ${todayDed ? `✓ مخصوم (${evalDate})` : `خصم (-${sc.unitPenalty})`}
+                          </button>
+                        </div>
+                        ${critDates.length > 0 ? `<div class="mt-1 text-[10px] text-rose-700 font-bold">📅 تواريخ الخصم: ${critDates.join(' ، ')}</div>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                  <span class="text-[11px] text-slate-500 font-bold">خصومات موثقة: ${sc.logs.length}</span>
+                  <div class="bg-[#0F2942] text-white px-3.5 py-1 rounded-xl text-sm font-black">
+                    ${sc.finalScore.toFixed(2)} <span class="text-[11px] font-normal">/ 10</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function toggleDailyCriterionDeduction(studentId, criterionId) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      const dateStr = uiState.evalDate || getTodayISO();
+      const idx = appState.evaluationDeductions.findIndex(d => d.studentId === studentId && d.criterionId === criterionId && d.date === dateStr);
+      if (idx !== -1) appState.evaluationDeductions.splice(idx, 1);
+      else appState.evaluationDeductions.push({ id: 'ded_' + Date.now(), studentId, classId: st.classId, date: dateStr, criterionId, amount: getSingleDeductionValue(st.classId), note: getCriterionLabel(criterionId), source: 'manual' });
+      savePermanentState(true); renderCurrentTab();
+    }
+
+    function toggleStudentStar(studentId, n) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (st) st.stars = st.stars === n ? n - 1 : n;
+      savePermanentState(true); renderCurrentTab();
+    }
+
+    function renderDiagnosticSection() {
+      const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
+      const students = appState.students.filter(s => s.classId === classId);
+      if (!students.some(s => s.id === uiState.selectedStudentForDiag) && students[0]) uiState.selectedStudentForDiag = students[0].id;
+      const activeSt = students.find(s => s.id === uiState.selectedStudentForDiag);
+
+      return `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-2">
+              <button onclick="uiState.evalType='diagnostic'; renderCurrentTab()" class="spring-btn px-3.5 py-2 rounded-xl text-xs font-extrabold ${uiState.evalType === 'diagnostic' ? 'bg-[#C47D3B] text-white shadow' : 'bg-slate-100'}">🔍 التقويم التشخيصي</button>
+              <button onclick="uiState.evalType='summative'; renderCurrentTab()" class="spring-btn px-3.5 py-2 rounded-xl text-xs font-extrabold ${uiState.evalType === 'summative' ? 'bg-[#0F5C5E] text-white shadow' : 'bg-slate-100'}">🎯 التقويم التحصيلي</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openAddCriterionModal()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">+ إضافة معيار</button>
+              <label class="spring-btn cursor-pointer bg-purple-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">
+                <span>📥 استيراد معايير (Word / Excel)</span>
+                <input type="file" accept=".xlsx,.xls,.csv,.docx,.txt" onchange="importCriteriaFromFile(event)" class="hidden" />
+              </label>
+              <button onclick="exportDiagnosticXLSX('${classId}')" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
+              <button onclick="exportDiagnosticWord('${classId}')" class="spring-btn bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <select onchange="uiState.selectedClassId=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs sm:text-sm font-extrabold bg-[#F4F8F8]">
+              ${appState.classes.map(c => `<option value="${c.id}" ${c.id === classId ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <span class="text-xs font-bold text-[#0F5C5E] bg-[#E6F2F2] px-3 py-1 rounded-xl">✅ المعايير المستوردة والمضافة (${appState.assessmentCriteria.length}) مفعّلة تلقائياً لكافة الأقسام</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-4 bg-white rounded-3xl p-3.5 shadow-sm border border-teal-900/10 space-y-1.5">
+            ${students.map((st, idx) => `
+              <button onclick="uiState.selectedStudentForDiag='${st.id}'; renderCurrentTab()" class="w-full text-right px-3 py-2 rounded-xl text-xs font-extrabold ${activeSt?.id === st.id ? 'bg-[#0F5C5E] text-white' : 'bg-slate-50 text-[#0F2942]'}">${idx + 1}. ${st.fullName}</button>
+            `).join('')}
+          </div>
+          <div class="lg:col-span-8 bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 space-y-2.5">
+            ${activeSt ? appState.assessmentCriteria.map((c, idx) => {
+              const gKey = `${uiState.evalType}_${activeSt.id}_${c.id}`;
+              const cur = appState.assessmentGrades[gKey] || '';
+              return `
+                <div class="p-3 rounded-2xl bg-[#F4F8F8] flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-[#0F2942] flex-1">${idx + 1}. ${c.text}</span>
+                  <div class="flex items-center gap-1">
+                    ${['أ', 'ب', 'ج', 'د'].map(l => `
+                      <button onclick="appState.assessmentGrades['${gKey}']='${l}'; savePermanentState(true); renderCurrentTab()" class="w-9 h-9 rounded-xl font-black text-xs ${cur === l ? 'bg-[#0F5C5E] text-white' : 'bg-white border'}">${l}</button>
+                    `).join('')}
+                    <button onclick="appState.assessmentCriteria=appState.assessmentCriteria.filter(x=>x.id!=='${c.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold px-2">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join('') : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    async function importCriteriaFromFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      showToast('جاري استيراد معايير الكفاءة من الملف...', 'warning');
+      try {
+        const ext = file.name.split('.').pop().toLowerCase();
+        let rawText = '';
+        if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+          const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+          rawText = rows.map(r => r.join(' ')).join('\n');
+        } else if (ext === 'docx') {
+          rawText = (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
+        } else {
+          rawText = await file.text();
+        }
+
+        const lines = rawText
+          .split(/\r?\n/)
+          .map(l => l.replace(/^[0-9\-\.\)\(\*•]+\s*/, '').trim())
+          .filter(l => l.length >= 6 && !l.includes('معايير') && !l.includes('اللقب') && !l.includes('الاسم'));
+
+        let addedCount = 0;
+        lines.forEach((txt, idx) => {
+          if (!appState.assessmentCriteria.some(c => c.text === txt)) {
+            appState.assessmentCriteria.push({ id: 'ac_imp_' + Date.now() + '_' + idx, text: txt });
+            addedCount++;
+          }
+        });
+        await savePermanentState(true);
+        renderCurrentTab();
+        showToast(`تم استيراد ${addedCount} معيار وتعميمها على كافة الأقسام!`, 'success');
+      } catch (e) {
+        showToast('تعذر قراءة الملف، تأكد أنه بصيغة docx أو xlsx صالحة', 'error');
+      }
+      event.target.value = '';
+    }
+
+    function openAddCriterionModal() {
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">➕ إضافة معيار تقويم جديد (لكافة الأقسام)</h3>
+        <form onsubmit="event.preventDefault(); appState.assessmentCriteria.push({id:'ac_'+Date.now(), text:document.getElementById('critTxt').value.trim()}); savePermanentState(); closeModal(); renderCurrentTab();" class="space-y-3">
+          <input id="critTxt" type="text" required placeholder="نص المعيار..." class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2 rounded-xl text-xs font-extrabold">حفظ المعيار</button>
+        </form>
+      `);
+    }
+
+    /*************************************************************************
+     * 9. الفرق التربوية (إضافة + تعديل + حذف + اختيار اللون + صورة/أيقونة توضيحية)
+     *************************************************************************/
+    function renderTeams3DView() {
+      const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
+      const classStudents = appState.students.filter(s => s.classId === classId);
+      const teams = appState.teams || DEFAULT_TEAMS;
+
+      return `
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-teal-900/10 mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-[#0F5C5E]">الفرق التربوية داخل القسم (تخصيص كامل)</h2>
+            <p class="text-xs text-slate-500">أضف أو عدّل أو احذف أي فريق، واختر لونه المميز وأيقونته أو صورته التوضيحية.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="uiState.selectedClassId=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs font-extrabold bg-[#F4F8F8]">
+              ${appState.classes.map(c => `<option value="${c.id}" ${c.id === classId ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <button onclick="openAddOrEditTeamModal()" class="spring-btn bg-[#0F5C5E] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">+ إضافة فريق</button>
+            <button onclick="autoBalanceTeams('${classId}')" class="spring-btn bg-[#C47D3B] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">⚖️ توزيع متوازن</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${teams.map((team, tIdx) => {
+            const members = classStudents.filter(s => s.teamId === team.id);
+            const pts = appState.teamPoints[team.id] || 0;
+            const pal = getTeamPalette(team.colorKey);
+            const avatarHtml = team.iconImage
+              ? `<img src="${team.iconImage}" alt="${team.title}" class="w-12 h-12 rounded-2xl object-cover border-2 border-white/40 shadow" />`
+              : `<div class="w-12 h-12 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-2xl shadow">${team.iconEmoji || '🏅'}</div>`;
+
+            return `
+              <div class="interactive-card bg-white rounded-3xl overflow-hidden shadow-md border-t-4 ${pal.border}">
+                <div class="bg-gradient-to-l ${pal.bg} p-4 text-white flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    ${avatarHtml}
+                    <div>
+                      <span class="text-[10px] bg-white/20 px-2.5 py-0.5 rounded-full font-bold">${team.code || `الفريق 0${tIdx + 1}`} • ${pal.colorName}</span>
+                      <h3 class="text-lg font-black mt-0.5">${team.title} (${members.length})</h3>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 bg-white/15 px-2.5 py-1 rounded-xl">
+                      <button onclick="appState.teamPoints['${team.id}']=Math.max(0,(appState.teamPoints['${team.id}']||0)-1); savePermanentState(true); renderCurrentTab();" class="w-6 h-6 rounded-lg bg-white/20 font-black">-</button>
+                      <span class="font-black text-sm px-1">${pts} ن</span>
+                      <button onclick="appState.teamPoints['${team.id}']=(appState.teamPoints['${team.id}']||0)+1; savePermanentState(true); renderCurrentTab();" class="w-6 h-6 rounded-lg bg-[#C47D3B] font-black">+</button>
+                    </div>
+                    <button onclick="openAddOrEditTeamModal('${team.id}')" title="تعديل الفريق" class="bg-white/20 hover:bg-white/30 p-2 rounded-xl text-xs font-black">✎</button>
+                    <button onclick="deleteTeamItem('${team.id}')" title="حذف الفريق" class="bg-rose-500/80 hover:bg-rose-600 p-2 rounded-xl text-xs font-black">✕</button>
+                  </div>
+                </div>
+
+                <div class="p-3.5 space-y-1.5">
+                  ${members.length === 0 ? `<p class="text-xs text-slate-400 text-center py-3">لا يوجد تلاميذ في هذا الفريق حالياً</p>` : members.map((m, idx) => `
+                    <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl text-xs">
+                      <span class="font-extrabold text-[#0F2942]">${idx + 1}. ${m.fullName} <span class="text-[10px] text-slate-400">(${m.gender === 'M' ? 'ذكر' : 'أنثى'})</span></span>
+                      <select onchange="st=appState.students.find(x=>x.id==='${m.id}'); if(st) st.teamId=this.value; savePermanentState(); renderCurrentTab();" class="text-[11px] bg-white border rounded-lg px-1.5 py-0.5 font-bold">
+                        ${teams.map(t => `<option value="${t.id}" ${t.id === m.teamId ? 'selected' : ''}>${t.title}</option>`).join('')}
+                      </select>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openAddOrEditTeamModal(editId = '') {
+      const teams = appState.teams || DEFAULT_TEAMS;
+      const existing = editId ? teams.find(t => t.id === editId) : null;
+      const selColor = existing?.colorKey || 'emerald';
+      const selEmoji = existing?.iconEmoji || '🦅';
+
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">${existing ? '✎ تعديل بيانات ولون وأيقونة الفريق' : '➕ إضافة فريق تربوي جديد'}</h3>
+        <form onsubmit="submitTeamModal(event, '${editId}')" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">اسم الفريق (مثال: فريق الأبطال):</label>
+              <input id="tmTitleInp" type="text" value="${existing ? existing.title : ''}" required placeholder="فريق الأبطال" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">الرمز / الترتيب (مثال: الفريق 05):</label>
+              <input id="tmCodeInp" type="text" value="${existing ? (existing.code || '') : `الفريق 0${teams.length + 1}`}" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1.5">اختر لون الفريق:</label>
+            <div class="grid grid-cols-4 gap-2">
+              ${TEAM_COLOR_PALETTE.map(p => `
+                <label class="cursor-pointer flex items-center gap-1.5 p-2 rounded-xl border text-[11px] font-extrabold bg-slate-50">
+                  <input type="radio" name="tmColorRadio" value="${p.key}" ${selColor === p.key ? 'checked' : ''} class="accent-[#0F5C5E]" />
+                  <span class="w-4 h-4 rounded-full shrink-0" style="background:${p.swatch};"></span>
+                  <span class="truncate">${p.colorName.split(' ')[0]}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1.5">اختر أيقونة توضيحية أو ارفع صورة شعار الفريق:</label>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              ${TEAM_ICON_PRESETS.map(em => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="tmEmojiRadio" value="${em}" ${selEmoji === em ? 'checked' : ''} class="peer hidden" />
+                  <span class="inline-flex w-9 h-9 items-center justify-center rounded-xl border text-lg peer-checked:bg-[#0F5C5E] peer-checked:border-[#0F5C5E] bg-slate-50">${em}</span>
+                </label>
+              `).join('')}
+            </div>
+            <input id="tmImgFile" type="file" accept="image/*" class="w-full text-xs" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100">إلغاء</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#0F5C5E] text-white">حفظ الفريق</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitTeamModal(e, editId) {
+      e.preventDefault();
+      const title = document.getElementById('tmTitleInp').value.trim();
+      const code = document.getElementById('tmCodeInp').value.trim();
+      const colorKey = document.querySelector('input[name="tmColorRadio"]:checked')?.value || 'emerald';
+      const iconEmoji = document.querySelector('input[name="tmEmojiRadio"]:checked')?.value || '🏅';
+      const file = document.getElementById('tmImgFile').files?.[0];
+
+      const commitSave = (imgData) => {
+        if (!appState.teams) appState.teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
+        if (editId) {
+          const tm = appState.teams.find(t => t.id === editId);
+          if (tm) {
+            tm.title = title;
+            tm.code = code;
+            tm.colorKey = colorKey;
+            tm.iconEmoji = iconEmoji;
+            if (imgData !== null) tm.iconImage = imgData;
+          }
+        } else {
+          const newId = 'team_' + Date.now();
+          appState.teams.push({ id: newId, code, title, colorKey, iconEmoji, iconImage: imgData || '' });
+          appState.teamPoints[newId] = 0;
+        }
+        savePermanentState(); closeModal(); renderCurrentTab();
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => commitSave(ev.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        commitSave(null);
+      }
+    }
+
+    function deleteTeamItem(teamId) {
+      if ((appState.teams || []).length <= 1) {
+        showToast('يجب الإبقاء على فريق واحد على الأقل', 'warning');
+        return;
+      }
+      appState.teams = appState.teams.filter(t => t.id !== teamId);
+      const fallbackId = appState.teams[0].id;
+      appState.students.forEach(s => { if (s.teamId === teamId) s.teamId = fallbackId; });
+      savePermanentState(); renderCurrentTab();
+    }
+
+    function autoBalanceTeams(classId) {
+      const teams = appState.teams || DEFAULT_TEAMS;
+      if (!teams.length) return;
+      const males = appState.students.filter(s => s.classId === classId && s.gender === 'M');
+      const females = appState.students.filter(s => s.classId === classId && s.gender === 'F');
+      [...males, ...females].forEach((st, idx) => { st.teamId = teams[idx % teams.length].id; });
+      savePermanentState(true);
+      showToast('تم توزيع التلاميذ بالتوازن على جميع الفرق', 'success');
+      renderCurrentTab();
+    }
+
+    /*************************************************************************
+     * 10. قاعدة القوائم والاستيراد
+     *************************************************************************/
+    function renderSourceDatabaseView() {
+      const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
+      const students = appState.students.filter(s => s.classId === classId && s.fullName.includes(uiState.sourceSearch.trim()));
+      return `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-2">
+              <select onchange="uiState.selectedClassId=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs font-extrabold bg-[#F4F8F8]">
+                ${appState.classes.map(c => `<option value="${c.id}" ${c.id === classId ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+              <input type="text" value="${uiState.sourceSearch}" oninput="uiState.sourceSearch=this.value; renderCurrentTab()" placeholder="🔍 بحث في القائمة..." class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openSmartImportModal('${classId}')" class="spring-btn bg-indigo-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📂 استيراد (Excel / Word / نص)</button>
+              <button onclick="exportStudentsListXLSX('${classId}')" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
+              <button onclick="exportStudentsListWord('${classId}')" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
+              <button onclick="openQuickAddStudentModal('${classId}')" class="spring-btn bg-[#0F5C5E] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">+ تلميذ</button>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 shadow-sm border space-y-2">
+          ${students.map((st, idx) => `
+            <div class="flex items-center justify-between bg-[#F4F8F8] px-3.5 py-2.5 rounded-2xl text-xs">
+              <span><strong>${idx + 1}. ${st.fullName}</strong> (${st.gender === 'M' ? 'ذكر' : 'أنثى'} • ${getTeamTitle(st.teamId)})</span>
+              <button onclick="appState.students=appState.students.filter(s=>s.id!=='${st.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openSmartImportModal(defaultClassId) {
+      const teams = appState.teams || DEFAULT_TEAMS;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">📂 استيراد قائمة وتحديد القسم والفريق</h3>
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="impTargetClass" class="rounded-xl border px-2.5 py-2 text-xs font-bold bg-white">${appState.classes.map(c => `<option value="${c.id}" ${c.id === defaultClassId ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
+            <select id="impTargetTeam" class="rounded-xl border px-2.5 py-2 text-xs font-bold bg-white"><option value="AUTO">توزيع متوازن</option>${teams.map(t => `<option value="${t.id}">${t.title}</option>`).join('')}</select>
+          </div>
+          <input type="file" accept=".xlsx,.xls,.csv,.docx,.txt" onchange="handleImportFileModal(event)" class="w-full text-xs" />
+          <textarea id="impPasteTxt" rows="4" placeholder="أو الصق الأسماء هنا..." class="w-full rounded-xl border p-2 text-xs font-bold"></textarea>
+          <button onclick="submitPastedImportModal()" class="w-full bg-[#0F5C5E] text-white py-2 rounded-xl text-xs font-extrabold">استيراد</button>
+        </div>
+      `);
+    }
+
+    async function handleImportFileModal(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const targetClassId = document.getElementById('impTargetClass').value;
+      const targetTeam = document.getElementById('impTargetTeam').value;
+      closeModal();
+      const ext = file.name.split('.').pop().toLowerCase();
+      let extractedText = '';
+      if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        extractedText = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }).map(r => r.join(' ')).join('\n');
+      } else if (ext === 'docx') {
+        extractedText = (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
+      } else extractedText = await file.text();
+      await processAndImportStudentText(extractedText, targetClassId, targetTeam);
+    }
+
+    async function submitPastedImportModal() {
+      const txt = document.getElementById('impPasteTxt').value.trim();
+      if (!txt) return;
+      const cId = document.getElementById('impTargetClass').value;
+      const tId = document.getElementById('impTargetTeam').value;
+      closeModal();
+      await processAndImportStudentText(txt, cId, tId);
+    }
+
+    async function processAndImportStudentText(rawText, classId, targetTeam = 'AUTO') {
+      const teams = appState.teams || DEFAULT_TEAMS;
+      const lines = rawText.split(/\r?\n/).map(l => l.replace(/[0-9\-\.\t\/\\]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(l => l.length >= 4);
+      lines.forEach((name, idx) => {
+        appState.students.push({
+          id: 'st_' + Date.now() + '_' + idx, fullName: name, gender: name.endsWith('ة') ? 'F' : 'M',
+          classId, teamId: targetTeam === 'AUTO' ? teams[idx % teams.length].id : targetTeam, stars: 0
+        });
+      });
+      uiState.selectedClassId = classId;
+      await savePermanentState(true);
+      showToast(`تم استيراد ${lines.length} تلميذ بنجاح`, 'success');
+      renderCurrentTab();
+    }
+
+    function openQuickAddStudentModal(classId) {
+      const teams = appState.teams || DEFAULT_TEAMS;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">إضافة تلميذ</h3>
+        <form onsubmit="event.preventDefault(); appState.students.push({id:'st_'+Date.now(), fullName:document.getElementById('qStName').value.trim(), gender:document.getElementById('qStGen').value, classId:'${classId}', teamId:document.getElementById('qStTm').value, stars:0}); savePermanentState(); closeModal(); renderCurrentTab();" class="space-y-3">
+          <input id="qStName" type="text" required placeholder="اللقب والاسم" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="qStGen" class="rounded-xl border px-3 py-2 text-sm font-bold bg-white"><option value="M">ذكر</option><option value="F">أنثى</option></select>
+            <select id="qStTm" class="rounded-xl border px-3 py-2 text-sm font-bold bg-white">${teams.map(t => `<option value="${t.id}">${t.title}</option>`).join('')}</select>
+          </div>
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2 rounded-xl text-xs font-extrabold">حفظ</button>
+        </form>
+      `);
+    }
+
+    /*************************************************************************
+     * 11. لوحة التفتيش التفاعلية
+     *************************************************************************/
+    function renderInspectionView() {
+      const sec = uiState.inspectionDetailSection || 'classes';
+      const cards = [
+        { id: 'classes', title: 'الأقسام / الأفواج', count: appState.classes.length, bg: 'bg-[#E6F2F2]', text: 'text-[#0F5C5E]' },
+        { id: 'students', title: 'إجمالي التلاميذ', count: appState.students.length, bg: 'bg-[#FBF3EB]', text: 'text-[#9E6129]' },
+        { id: 'daily', title: 'الحصص المنجزة', count: appState.dailyLogs.length, bg: 'bg-teal-50', text: 'text-teal-800' },
+        { id: 'exemptions', title: 'المعفيون طبياً', count: appState.exemptions.length, bg: 'bg-amber-50', text: 'text-amber-800' },
+        { id: 'injuries', title: 'الإصابات المسجلة', count: appState.injuries.length, bg: 'bg-rose-50', text: 'text-rose-800' },
+        { id: 'equipment', title: 'الوسائل المتوفرة', count: `${appState.equipment.filter(e => e.available).length}/${appState.equipment.length}`, bg: 'bg-emerald-50', text: 'text-emerald-800' }
+      ];
+
+      let detailsHtml = '';
+      if (sec === 'classes') {
+        detailsHtml = `
+          <h4 class="text-sm font-black text-[#0F5C5E] mb-2">📚 تفاصيل الأقسام والأفواج المسندة:</h4>
+          <div class="space-y-1.5 text-xs">
+            ${appState.classes.map(c => {
+              const stCount = appState.students.filter(s => s.classId === c.id).length;
+              const sched = (c.schedule || []).map(s => `${DAYS_AR.find(d => d.id == s.dayId)?.name || ''} (${s.start}-${s.end})`).join(' • ');
+              return `<div class="p-3 bg-[#F4F8F8] rounded-xl flex flex-wrap justify-between gap-2">
+                <span><strong>${c.name}</strong> (${c.level}) — التوقيت: ${sched || 'غير محدد'}</span>
+                <span class="bg-[#0F5C5E] text-white px-2.5 py-0.5 rounded-full font-bold">${stCount} تلميذ</span>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else if (sec === 'students') {
+        detailsHtml = `
+          <h4 class="text-sm font-black text-[#9E6129] mb-2">👥 إحصاء التلاميذ حسب الجنس والأقسام:</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <div class="p-3 bg-slate-50 rounded-xl font-bold">الذكور: <strong>${appState.students.filter(s => s.gender === 'M').length}</strong></div>
+            <div class="p-3 bg-slate-50 rounded-xl font-bold">الإناث: <strong>${appState.students.filter(s => s.gender === 'F').length}</strong></div>
+            <div class="p-3 bg-slate-50 rounded-xl font-bold">المجموع العام: <strong>${appState.students.length}</strong></div>
+          </div>
+        `;
+      } else if (sec === 'daily') {
+        detailsHtml = `
+          <h4 class="text-sm font-black text-teal-800 mb-2">📋 آخر الحصص المنجزة في الدفتر اليومي:</h4>
+          <div class="space-y-1.5 text-xs">
+            ${appState.dailyLogs.length === 0 ? '<p class="text-slate-400">لا توجد حصص مسجلة.</p>' : appState.dailyLogs.slice(-8).reverse().map(l => `
+              <div class="p-2.5 bg-slate-50 rounded-xl"><strong>${l.date}</strong> (${l.className || ''}) — ${l.domain}: ${l.resource}</div>
+            `).join('')}
+          </div>
+        `;
+      } else if (sec === 'exemptions') {
+        detailsHtml = `
+          <div class="flex justify-between items-center mb-2">
+            <h4 class="text-sm font-black text-amber-800">🩺 قائمة التلاميذ المعفيين طبياً (${appState.exemptions.length}):</h4>
+            <div class="flex gap-1.5">
+              <button onclick="exportExemptionsXLSX()" class="bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📊 Excel</button>
+              <button onclick="exportExemptionsWord()" class="bg-[#0F2942] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 Word</button>
+            </div>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            ${appState.exemptions.length === 0 ? '<p class="text-slate-400">لا يوجد تلاميذ معفيون.</p>' : appState.exemptions.map(ex => {
+              const st = appState.students.find(s => s.id === ex.studentId);
+              const cls = appState.classes.find(c => c.id === (ex.classId || st?.classId));
+              return `<div class="p-3 bg-amber-50 border border-amber-200 rounded-xl">
+                <strong>${st ? st.fullName : ''}</strong> — القسم: <strong>${cls ? cls.name : ''}</strong> • السبب: ${ex.reason} • المدة: <strong>${ex.durationDays || calcDaysBetween(ex.startDate, ex.endDate)} يوم</strong> (${ex.startDate} إلى ${ex.endDate})
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else if (sec === 'injuries') {
+        detailsHtml = `
+          <div class="flex justify-between items-center mb-2">
+            <h4 class="text-sm font-black text-rose-800">🩹 سجل الإصابات المدرسية (${appState.injuries.length}):</h4>
+            <div class="flex gap-1.5">
+              <button onclick="exportInjuriesXLSX()" class="bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📊 Excel</button>
+              <button onclick="exportInjuriesWord()" class="bg-[#0F2942] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 Word</button>
+            </div>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            ${appState.injuries.length === 0 ? '<p class="text-slate-400">لا توجد إصابات مسجلة.</p>' : appState.injuries.map(inj => {
+              const cls = appState.classes.find(c => c.id === inj.classId);
+              return `<div class="p-3 bg-rose-50 border border-rose-200 rounded-xl">
+                <strong>${inj.studentName}</strong> (${cls ? cls.name : ''}) • 📅 ${inj.date} • موضع الجسم: <strong>${inj.bodyPart || '—'}</strong> • المكان: ${inj.fieldLocation || '—'} • الإجراء: ${inj.actions}
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        detailsHtml = `
+          <h4 class="text-sm font-black text-emerald-800 mb-2">⚽ جرد الوسائل والعتاد الرياضي:</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            ${appState.equipment.map(eq => `<div class="p-2.5 rounded-xl border ${eq.available ? 'bg-emerald-50/50' : 'bg-rose-50'}">${eq.name}: <strong>${eq.count}</strong> (${eq.available ? 'متوفر' : 'غير متوفر'})</div>`).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-teal-900/10 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-black text-[#0F5C5E]">لوحة التفتيش التفاعلية الشاملة</h2>
+              <p class="text-xs text-slate-500">اضغط على أي بطاقة أدناه لعرض تفاصيلها الكاملة، أو صدّر التقرير التفتيشي الشامل.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportFullInspectionXLSX()" class="spring-btn bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">📊 تصدير تقرير التفتيش Excel</button>
+              <button onclick="exportFullInspectionWord()" class="spring-btn bg-[#0F2942] text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">📄 تصدير تقرير التفتيش Word</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            ${cards.map(c => `
+              <button onclick="uiState.inspectionDetailSection='${c.id}'; renderCurrentTab()" class="spring-btn ${c.bg} p-4 rounded-2xl text-center border-2 transition ${sec === c.id ? 'border-[#0F5C5E] ring-2 ring-[#0F5C5E]/20 scale-[1.02]' : 'border-transparent'}">
+                <div class="text-xs font-bold ${c.text}">${c.title}</div>
+                <div class="text-2xl font-black text-[#0F2942] mt-1">${c.count}</div>
+                <div class="text-[10px] text-slate-500 mt-1">اضغط للتفاصيل ▾</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="border-t pt-4">
+            ${detailsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 12. ملف الأستاذ + المعفيون + الإصابات + الوسائل + المنشآت + الرزنامة + Supabase & Gemini
+     *************************************************************************/
+    function renderProfileView() {
+      const subTabs = [
+        { id: 'info', label: '⏰ الأستاذ وتوقيت الأفواج والإشعارات' },
+        { id: 'exemptions', label: '🩺 المعفيون' },
+        { id: 'injuries', label: '🩹 الإصابات' },
+        { id: 'equipment', label: '⚽ الوسائل والعتاد' },
+        { id: 'facilities', label: '🏟️ المنشآت' },
+        { id: 'calendar', label: '📅 الرزنامة' },
+        { id: 'ai_db', label: '✨ Gemini و Supabase' }
+      ];
+
+      return `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-lg font-black text-[#0F5C5E]">ملف الأستاذ، المعفيين، الإصابات، وجدول التوقيت</h2>
+            <button onclick="exportFullBackupJSON()" class="bg-[#0F2942] text-white px-3 py-1.5 rounded-xl text-xs font-extrabold">نسخة احتياطية</button>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${subTabs.map(t => `
+              <button onclick="uiState.profileSubTab='${t.id}'; renderCurrentTab()" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold ${uiState.profileSubTab === t.id ? 'bg-[#0F5C5E] text-white' : 'bg-[#F4F8F8] text-slate-700'}">${t.label}</button>
+            `).join('')}
+          </div>
+        </div>
+        ${renderProfileSubContent()}
+      `;
+    }
+
+    function renderProfileSubContent() {
+      const sub = uiState.profileSubTab;
+      if (sub === 'info') {
+        const t = appState.teacher;
+        const notif = appState.notifications || { enabled: true, leadMinutes: 10, soundEnabled: true };
+        const permGranted = ('Notification' in window) && Notification.permission === 'granted';
+
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="space-y-4">
+              <div class="bg-gradient-to-l from-[#0F2942] to-[#0F5C5E] text-white rounded-3xl p-4 shadow-md space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-black text-amber-300">🔔 نظام التذكير والإشعارات في الهاتف</h3>
+                  <span class="text-[10px] px-2.5 py-0.5 rounded-full font-extrabold ${permGranted ? 'bg-emerald-500/30 text-emerald-200' : 'bg-amber-500/30 text-amber-200'}">
+                    ${permGranted ? '✓ الإشعارات مفعلة' : 'اضغط تفعيل أدناه'}
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] text-teal-100 mb-1">وقت التذكير قبل الحصة:</label>
+                    <select onchange="appState.notifications.leadMinutes=Number(this.value); savePermanentState();" class="w-full rounded-xl px-3 py-2 text-xs font-black text-[#0F2942] bg-white">
+                      <option value="5" ${notif.leadMinutes == 5 ? 'selected' : ''}>قبل 5 دقائق</option>
+                      <option value="10" ${notif.leadMinutes == 10 ? 'selected' : ''}>قبل 10 دقائق</option>
+                      <option value="15" ${notif.leadMinutes == 15 ? 'selected' : ''}>قبل 15 دقيقة</option>
+                      <option value="30" ${notif.leadMinutes == 30 ? 'selected' : ''}>قبل 30 دقيقة</option>
+                    </select>
+                  </div>
+                  <div class="flex flex-col justify-end">
+                    <button onclick="requestPhoneNotificationPermission()" class="spring-btn bg-[#C47D3B] text-white py-2 px-3 rounded-xl text-xs font-black shadow">📲 تفعيل إشعارات الهاتف</button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/15 text-xs">
+                  <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" ${notif.soundEnabled ? 'checked' : ''} onchange="appState.notifications.soundEnabled=this.checked; savePermanentState(true);" class="w-4 h-4 accent-[#C47D3B]" />
+                    <span>نغمة تنبيه صوتية</span>
+                  </label>
+                  <button onclick="testSessionNotificationNow()" class="bg-white/15 px-3 py-1 rounded-lg font-extrabold text-[11px]">🔔 تجربة الإشعار الآن</button>
+                </div>
+              </div>
+
+              <form onsubmit="saveTeacherAndTermsForm(event)" class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 space-y-3">
+                <h3 class="text-sm font-black text-[#0F5C5E]">المعلومات الإدارية وتواريخ الفصول</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input id="tName" type="text" value="${t.name}" placeholder="اسم الأستاذ" class="rounded-xl border px-3 py-2 text-xs font-bold" />
+                  <input id="tSchool" type="text" value="${t.school}" placeholder="المؤسسة" class="rounded-xl border px-3 py-2 text-xs font-bold" />
+                </div>
+                <select id="tActiveTerm" class="w-full rounded-xl border px-3 py-2 text-xs font-black bg-[#F4F8F8]">
+                  <option value="1" ${t.activeTerm == 1 ? 'selected' : ''}>الفصل الأول</option>
+                  <option value="2" ${t.activeTerm == 2 ? 'selected' : ''}>الفصل الثاني</option>
+                  <option value="3" ${t.activeTerm == 3 ? 'selected' : ''}>الفصل الثالث</option>
+                </select>
+                ${[1, 2, 3].map(num => `
+                  <div class="bg-[#F4F8F8] p-2 rounded-xl grid grid-cols-3 items-center gap-2 text-xs">
+                    <span class="font-black">${t.terms[num].name}</span>
+                    <input id="termStart_${num}" type="date" value="${t.terms[num].start}" class="rounded-lg border px-1.5 py-1 bg-white" />
+                    <input id="termEnd_${num}" type="date" value="${t.terms[num].end}" class="rounded-lg border px-1.5 py-1 bg-white" />
+                  </div>
+                `).join('')}
+                <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ البيانات</button>
+              </form>
+            </div>
+
+            <div class="space-y-4">
+              <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-black text-[#0F5C5E]">📅 جدول توقيت كل فوج (يدوي)</h3>
+                  <button onclick="openAddOrEditClassModal()" class="spring-btn bg-[#C47D3B] text-white px-3 py-1.5 rounded-xl text-xs font-extrabold">+ إضافة فوج</button>
+                </div>
+                <div class="space-y-2.5 max-h-[420px] overflow-y-auto">
+                  ${appState.classes.map(c => `
+                    <div class="bg-[#F4F8F8] p-3 rounded-2xl border border-teal-900/10 space-y-2">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <span class="font-black text-sm text-[#0F2942]">${c.name}</span>
+                          <span class="text-[10px] bg-white border px-2 py-0.5 rounded-full text-slate-600 mr-1">${c.level}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          <button onclick="openAddSessionSlotModal('${c.id}')" class="bg-[#0F5C5E] text-white px-2.5 py-1 rounded-lg text-[11px] font-extrabold">+ حصة</button>
+                          <button onclick="openAddOrEditClassModal('${c.id}')" class="bg-white border px-2 py-1 rounded-lg text-[11px] font-bold">تعديل</button>
+                          <button onclick="deleteAssignedClass('${c.id}')" class="text-rose-600 font-bold text-xs px-1">✕</button>
+                        </div>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${(c.schedule || []).map((s, sIdx) => {
+                          const dName = DAYS_AR.find(d => d.id == s.dayId)?.name || '';
+                          return `<span class="inline-flex items-center gap-1.5 bg-white border border-teal-200 text-[#0F5C5E] px-2.5 py-1 rounded-xl text-[11px] font-extrabold">
+                            <span>⏰ ${dName}: ${s.start} - ${s.end}</span>
+                            <button onclick="removeScheduleSlot('${c.id}', ${sIdx})" class="text-rose-500 font-black">×</button>
+                          </span>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-[#0F5C5E]">🛡️ رمز PIN المحفوظ:</span>
+                <div class="flex items-center gap-2">
+                  <input id="newPinField" type="text" inputmode="numeric" maxlength="4" value="${appState.security.pinCode}" class="w-24 text-center rounded-xl border px-2 py-1.5 text-sm font-black" />
+                  <button onclick="updatePermanentPin()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-1.5 rounded-xl text-xs font-extrabold">حفظ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (sub === 'exemptions') {
+        let list = [...appState.exemptions];
+        if (uiState.exemptionFilterClass) {
+          list = list.filter(ex => {
+            const st = appState.students.find(s => s.id === ex.studentId);
+            return (ex.classId || st?.classId) === uiState.exemptionFilterClass;
+          });
+        }
+        if (uiState.exemptionSearch.trim()) {
+          const q = uiState.exemptionSearch.trim();
+          list = list.filter(ex => {
+            const st = appState.students.find(s => s.id === ex.studentId);
+            return (st?.fullName || '').includes(q) || (ex.reason || '').includes(q);
+          });
+        }
+
+        return `
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-teal-900/10 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-[#0F5C5E]">🩺 سجل التلاميذ المعفيين طبياً</h3>
+                <p class="text-xs text-slate-500">مربوط بلوحة التفتيش ودفتر الغيابات والتقييم، مع تحديد القسم والمدة والتاريخ.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openAddExemptionModal()" class="spring-btn bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">+ إضافة إعفاء طبي</button>
+                <button onclick="exportExemptionsXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 تصدير Excel</button>
+                <button onclick="exportExemptionsWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 تصدير Word</button>
+                <label class="spring-btn cursor-pointer bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">
+                  <span>📥 استيراد Excel</span>
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="importExemptionsFromExcel(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" value="${uiState.exemptionSearch}" oninput="uiState.exemptionSearch=this.value; renderCurrentTab()" placeholder="🔍 بحث باسم التلميذ أو سبب الإعفاء..." class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]" />
+              <select onchange="uiState.exemptionFilterClass=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]">
+                <option value="">كل الأقسام / الأفواج</option>
+                ${appState.classes.map(c => `<option value="${c.id}" ${uiState.exemptionFilterClass === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="space-y-2.5">
+              ${list.length === 0 ? `<p class="text-xs text-slate-400 text-center py-6">لا توجد حالات إعفاء مطابقة.</p>` : list.map(ex => {
+                const st = appState.students.find(s => s.id === ex.studentId);
+                const cls = appState.classes.find(c => c.id === (ex.classId || st?.classId));
+                const daysCount = ex.durationDays || calcDaysBetween(ex.startDate, ex.endDate);
+                return `
+                  <div class="interactive-card p-3.5 bg-amber-50/70 border border-amber-200 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <strong class="text-sm text-[#0F2942]">${st ? st.fullName : (ex.studentName || 'تلميذ')}</strong>
+                        <span class="bg-[#0F5C5E] text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold">${cls ? cls.name : 'قسم غير محدد'}</span>
+                        <span class="bg-amber-600 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold">المدة: ${daysCount} يوم</span>
+                      </div>
+                      <div class="text-amber-950 font-bold">📋 سبب الإعفاء: ${ex.reason}</div>
+                      <div class="text-slate-600">📅 التاريخ: من <strong>${ex.startDate}</strong> إلى <strong>${ex.endDate}</strong></div>
+                    </div>
+                    <button onclick="appState.exemptions=appState.exemptions.filter(x=>x.id!=='${ex.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold px-2.5 py-1 rounded hover:bg-rose-100">حذف</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (sub === 'injuries') {
+        let list = [...appState.injuries];
+        if (uiState.injuryFilterClass) list = list.filter(inj => inj.classId === uiState.injuryFilterClass);
+        if (uiState.injurySearch.trim()) {
+          const q = uiState.injurySearch.trim();
+          list = list.filter(inj => (inj.studentName || '').includes(q) || (inj.bodyPart || '').includes(q) || (inj.fieldLocation || '').includes(q) || (inj.type || '').includes(q));
+        }
+
+        return `
+          <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-teal-900/10 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-rose-700">🩹 سجل الإصابات والحوادث المدرسية (بالتحديد التشريحي)</h3>
+                <p class="text-xs text-slate-500">توثيق الاسم، الفوج، مكان الإصابة في الملعب، وموضعها التشريحي في الجسم مع صورة مرفقة.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openAddInjuryModal()" class="spring-btn bg-rose-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">+ تسجيل إصابة جديدة</button>
+                <button onclick="exportInjuriesXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 تصدير Excel</button>
+                <button onclick="exportInjuriesWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 تصدير Word</button>
+                <label class="spring-btn cursor-pointer bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">
+                  <span>📥 استيراد Excel</span>
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="importInjuriesFromExcel(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" value="${uiState.injurySearch}" oninput="uiState.injurySearch=this.value; renderCurrentTab()" placeholder="🔍 بحث بالاسم، موضع الجسم، أو مكان الملعب..." class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]" />
+              <select onchange="uiState.injuryFilterClass=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs font-bold bg-[#F4F8F8]">
+                <option value="">كل الأفواج / الأقسام</option>
+                ${appState.classes.map(c => `<option value="${c.id}" ${uiState.injuryFilterClass === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${list.length === 0 ? `<p class="col-span-full text-xs text-slate-400 text-center py-6">لا توجد إصابات مسجلة مطابقة للبحث.</p>` : list.map(inj => {
+                const cls = appState.classes.find(c => c.id === inj.classId);
+                return `
+                  <div class="interactive-card p-4 bg-rose-50/60 border border-rose-200 rounded-2xl flex flex-col justify-between gap-2 text-xs">
+                    <div class="space-y-1.5">
+                      <div class="flex flex-wrap items-center justify-between gap-1">
+                        <strong class="text-sm text-rose-950">${inj.studentName}</strong>
+                        <span class="bg-[#0F2942] text-white px-2.5 py-0.5 rounded-full text-[10px] font-bold">${cls ? cls.name : 'قسم'}</span>
+                      </div>
+                      <div class="text-slate-600 font-bold">📅 التاريخ: ${inj.date}</div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <span class="bg-rose-600 text-white px-2.5 py-0.5 rounded-lg font-extrabold">🧍 موضع الجسم: ${inj.bodyPart || 'غير محدد'}</span>
+                        <span class="bg-white border border-rose-200 text-rose-900 px-2.5 py-0.5 rounded-lg font-extrabold">🏟️ المكان: ${inj.fieldLocation || 'الملعب'}</span>
+                      </div>
+                      <div class="font-bold text-slate-800">نوع الإصابة: ${inj.type}</div>
+                      <div class="text-slate-700 bg-white/80 p-2 rounded-xl border border-rose-100"><strong>الإجراءات المتخذة:</strong> ${inj.actions}</div>
+                      ${inj.image ? `<img src="${inj.image}" alt="صورة الإصابة" class="w-full h-36 object-cover rounded-xl border mt-2" />` : ''}
+                    </div>
+                    <div class="flex justify-end pt-2 border-t border-rose-200/60">
+                      <button onclick="appState.injuries=appState.injuries.filter(x=>x.id!=='${inj.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-700 font-bold px-2">حذف</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (sub === 'equipment') {
+        return `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-black text-[#0F5C5E]">الوسائل والعتاد الرياضي</h3>
+            <button onclick="openAddEquipmentModal()" class="spring-btn bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-extrabold">+ إضافة عتاد</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${appState.equipment.map(eq => `
+              <div class="bg-white rounded-2xl overflow-hidden border flex flex-col justify-between">
+                <div>
+                  ${eq.image ? `<img src="${eq.image}" class="w-full h-32 object-cover" />` : ''}
+                  <div class="p-3.5 flex items-center justify-between text-xs">
+                    <span class="font-extrabold">${eq.name} (${eq.count})</span>
+                    <button onclick="e=appState.equipment.find(x=>x.id==='${eq.id}'); e.available=!e.available; savePermanentState(); renderCurrentTab();" class="px-2.5 py-1 rounded-lg font-bold ${eq.available ? 'bg-emerald-600 text-white' : 'bg-rose-100 text-rose-700'}">${eq.available ? 'متوفر' : 'غير متوفر'}</button>
+                  </div>
+                </div>
+                <div class="px-3.5 pb-3 flex justify-between items-center text-[11px]">
+                  <label class="cursor-pointer bg-slate-100 px-2.5 py-1 rounded-lg font-bold">📷 صورة<input type="file" accept="image/*" onchange="uploadEquipmentPhoto(event, '${eq.id}')" class="hidden" /></label>
+                  <button onclick="appState.equipment=appState.equipment.filter(x=>x.id!=='${eq.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (sub === 'facilities') {
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${appState.facilities.map(f => `
+              <div class="bg-white rounded-3xl overflow-hidden border">
+                <img src="${f.image}" class="w-full h-40 object-cover" />
+                <div class="p-3 flex justify-between items-center">
+                  <strong class="text-sm">${f.name}</strong>
+                  <div class="flex gap-1.5">
+                    <label class="cursor-pointer bg-slate-100 px-2.5 py-1 rounded-xl text-xs font-bold">📷 صورة<input type="file" accept="image/*" onchange="uploadFacilityPhoto(event, '${f.id}')" class="hidden" /></label>
+                    <button onclick="fac=appState.facilities.find(x=>x.id==='${f.id}'); fac.available=!fac.available; savePermanentState(); renderCurrentTab();" class="px-3 py-1 rounded-xl text-xs font-extrabold ${f.available ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${f.available ? 'متوفر' : 'غير متوفر'}</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (sub === 'calendar') {
+        return `
+          <div class="bg-white rounded-3xl p-4 border space-y-3">
+            <div class="flex justify-between items-center">
+              <h3 class="text-base font-black text-[#0F5C5E]">الرزنامة والأعياد المدفوعة الأجر</h3>
+              <button onclick="openAddHolidayModal()" class="bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-extrabold">+ إضافة عيد / عطلة</button>
+            </div>
+            ${appState.calendar.holidays.map(h => `
+              <div class="p-3 bg-amber-50 rounded-xl flex justify-between text-xs">
+                <span><strong>${h.title}</strong> (${h.date}) — ${h.type}</span>
+                <button onclick="appState.calendar.holidays=appState.calendar.holidays.filter(x=>x.id!=='${h.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      const integ = appState.integrations || {};
+      return `
+        <form onsubmit="saveIntegrationsForm(event)" class="bg-white rounded-3xl p-5 border space-y-4 max-w-2xl">
+          <h3 class="text-base font-black text-indigo-700">✨ ربط Google Gemini و Supabase</h3>
+          <input id="geminiKeyInput" type="password" value="${integ.geminiApiKey || ''}" placeholder="Gemini API Key: AIzaSy..." class="w-full rounded-xl border px-3 py-2 text-xs font-mono" />
+          <input id="sbUrlInput" type="text" value="${integ.supabaseUrl || ''}" placeholder="Supabase URL: https://xxxx.supabase.co" class="w-full rounded-xl border px-3 py-2 text-xs font-mono" />
+          <input id="sbKeyInput" type="password" value="${integ.supabaseAnonKey || ''}" placeholder="Supabase Anon Key" class="w-full rounded-xl border px-3 py-2 text-xs font-mono" />
+          <div class="flex gap-2">
+            <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-black">حفظ</button>
+            <button type="button" onclick="pushToSupabaseCloud(false)" class="bg-[#0F5C5E] text-white px-4 py-2 rounded-xl text-xs font-black">مزامنة للسحابة</button>
+            <button type="button" onclick="pullFromSupabaseCloud()" class="bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-black">استرجاع</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function openAddExemptionModal() {
+      const defClassId = appState.classes[0]?.id || '';
+      const classStudents = appState.students.filter(s => s.classId === defClassId);
+      const today = getTodayISO();
+
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">🩺 تسجيل إعفاء طبي جديد</h3>
+        <form onsubmit="submitExemptionModal(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">1. القسم / الفوج التربوي:</label>
+              <select id="exClassSel" onchange="updateExemptionStudentsDropdown(this.value)" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
+                ${appState.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">2. التلميذ المعفى:</label>
+              <select id="exStSel" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
+                ${(classStudents.length ? classStudents : appState.students).map(s => `<option value="${s.id}">${s.fullName}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">3. سبب الإعفاء الطبي:</label>
+            <input id="exReas" type="text" required placeholder="مثال: شهادة طبية / التواء الكاحل / حساسية..." class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold mb-1">من تاريخ:</label>
+              <input id="exS" type="date" value="${today}" onchange="recalcExemptionDuration()" class="w-full rounded-xl border px-2 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">إلى تاريخ:</label>
+              <input id="exE" type="date" value="${today}" onchange="recalcExemptionDuration()" class="w-full rounded-xl border px-2 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">مدة الإعفاء (أيام):</label>
+              <input id="exDur" type="number" min="1" value="1" class="w-full rounded-xl border px-2 py-2 text-xs font-black text-center bg-[#F4F8F8]" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ الإعفاء وربطه بالتفتيش والغيابات</button>
+        </form>
+      `);
+    }
+
+    function updateExemptionStudentsDropdown(classId) {
+      const list = appState.students.filter(s => s.classId === classId);
+      const sel = document.getElementById('exStSel');
+      if (sel) sel.innerHTML = (list.length ? list : appState.students).map(s => `<option value="${s.id}">${s.fullName}</option>`).join('');
+    }
+
+    function recalcExemptionDuration() {
+      const s = document.getElementById('exS')?.value;
+      const e = document.getElementById('exE')?.value;
+      const dur = document.getElementById('exDur');
+      if (s && e && dur) dur.value = calcDaysBetween(s, e);
+    }
+
+    function submitExemptionModal(e) {
+      e.preventDefault();
+      const classId = document.getElementById('exClassSel').value;
+      const studentId = document.getElementById('exStSel').value;
+      const reason = document.getElementById('exReas').value.trim();
+      const startDate = document.getElementById('exS').value;
+      const endDate = document.getElementById('exE').value;
+      const durationDays = Number(document.getElementById('exDur').value) || calcDaysBetween(startDate, endDate);
+      appState.exemptions.push({ id: 'ex_' + Date.now(), classId, studentId, reason, startDate, endDate, durationDays });
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function openAddInjuryModal() {
+      const today = getTodayISO();
+      openModal(`
+        <h3 class="text-base font-black text-rose-700 mb-3">🩹 تسجيل إصابة وحادث مدرسي</h3>
+        <form onsubmit="submitInjuryModal(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">القسم / الفوج التربوي:</label>
+              <select id="injClassSel" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
+                ${appState.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">الاسم واللقب للتلميذ المصاب:</label>
+              <input id="injN" type="text" list="studentsDatalist" required placeholder="اكتب أو اختر اسم التلميذ..." class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+              <datalist id="studentsDatalist">
+                ${appState.students.map(s => `<option value="${s.fullName}">`).join('')}
+              </datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">التاريخ:</label>
+              <input id="injD" type="date" value="${today}" required class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">🏟️ مكان الإصابة في الملعب / المنشأة:</label>
+              <select id="injFieldLoc" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
+                ${FIELD_LOCATIONS.map(loc => `<option value="${loc}">${loc}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-[#F4F8F8] border rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-4">
+            <div class="shrink-0 text-center">
+              <div class="text-[10px] font-black text-rose-800 mb-1">اضغط على موضع الإصابة في الجسم:</div>
+              <svg viewBox="0 0 120 220" class="w-28 h-48 mx-auto">
+                <circle onclick="selectBodyPart('الرأس / الوجه', this)" cx="60" cy="24" r="16" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الرقبة', this)" x="54" y="40" width="12" height="10" rx="3" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الظهر / الجذع', this)" x="40" y="50" width="40" height="58" rx="8" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الكتف / الذراع', this)" x="22" y="52" width="14" height="45" rx="6" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الكتف / الذراع', this)" x="84" y="52" width="14" height="45" rx="6" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('المرفق / اليد', this)" x="20" y="99" width="13" height="24" rx="5" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('المرفق / اليد', this)" x="87" y="99" width="13" height="24" rx="5" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الفخذ / الورك', this)" x="41" y="110" width="16" height="42" rx="6" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الفخذ / الورك', this)" x="63" y="110" width="16" height="42" rx="6" fill="#cbd5e1" class="body-zone" />
+                <circle onclick="selectBodyPart('الركبة', this)" cx="49" cy="158" r="7" fill="#94a3b8" class="body-zone" />
+                <circle onclick="selectBodyPart('الركبة', this)" cx="71" cy="158" r="7" fill="#94a3b8" class="body-zone" />
+                <rect onclick="selectBodyPart('الساق', this)" x="42" y="166" width="14" height="34" rx="5" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الساق', this)" x="64" y="166" width="14" height="34" rx="5" fill="#cbd5e1" class="body-zone" />
+                <rect onclick="selectBodyPart('الكاحل / القدم', this)" x="38" y="201" width="19" height="12" rx="4" fill="#94a3b8" class="body-zone" />
+                <rect onclick="selectBodyPart('الكاحل / القدم', this)" x="63" y="201" width="19" height="12" rx="4" fill="#94a3b8" class="body-zone" />
+              </svg>
+            </div>
+            <div class="flex-1 w-full space-y-2">
+              <label class="block text-xs font-extrabold text-rose-800">🧍 موضع الإصابة في الجسم:</label>
+              <select id="injBodyPart" class="w-full rounded-xl border px-3 py-2 text-xs font-black bg-white">
+                ${BODY_PARTS_LIST.map(bp => `<option value="${bp}">${bp}</option>`).join('')}
+              </select>
+              <label class="block text-xs font-bold">نوع الإصابة:</label>
+              <input id="injT" type="text" required placeholder="مثال: التواء / خدش سطحي / رضوض..." class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white" />
+              <label class="block text-xs font-bold">📷 إرفاق صورة توضيحية (اختياري):</label>
+              <input id="injImgFile" type="file" accept="image/*" class="w-full text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold mb-1">الإجراءات الإسعافية والإدارية المتخذة:</label>
+            <input id="injA" type="text" required placeholder="تقديم الإسعافات الأولية، إعلام الإدارة والولي..." class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+          </div>
+
+          <button type="submit" class="w-full bg-rose-700 text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ تقرير الإصابة</button>
+        </form>
+      `);
+    }
+
+    function selectBodyPart(partName, el) {
+      document.querySelectorAll('.body-zone').forEach(z => z.classList.remove('active-zone'));
+      if (el) el.classList.add('active-zone');
+      const sel = document.getElementById('injBodyPart');
+      if (sel) sel.value = partName;
+    }
+
+    function submitInjuryModal(e) {
+      e.preventDefault();
+      const classId = document.getElementById('injClassSel').value;
+      const studentName = document.getElementById('injN').value.trim();
+      const date = document.getElementById('injD').value;
+      const fieldLocation = document.getElementById('injFieldLoc').value;
+      const bodyPart = document.getElementById('injBodyPart').value;
+      const type = document.getElementById('injT').value.trim();
+      const actions = document.getElementById('injA').value.trim();
+      const file = document.getElementById('injImgFile').files?.[0];
+
+      const saveInj = (imgData) => {
+        appState.injuries.push({ id: 'inj_' + Date.now(), classId, studentName, date, fieldLocation, bodyPart, type, actions, image: imgData || '' });
+        savePermanentState(); closeModal(); renderCurrentTab();
+      };
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => saveInj(ev.target.result);
+        reader.readAsDataURL(file);
+      } else saveInj('');
+    }
+
+    function openAddSessionSlotModal(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls) return;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">⏰ إضافة حصة أسبوعية لـ (${cls.name})</h3>
+        <form onsubmit="submitAddSessionSlot(event, '${classId}')" class="space-y-3">
+          <select id="slotDayInp" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">${DAYS_AR.map(d => `<option value="${d.id}">${d.name}</option>`).join('')}</select>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="slotStartInp" type="time" value="08:30" required class="rounded-xl border px-3 py-2 text-xs font-bold" />
+            <input id="slotEndInp" type="time" value="09:30" required class="rounded-xl border px-3 py-2 text-xs font-bold" />
+          </div>
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">إضافة الحصة</button>
+        </form>
+      `);
+    }
+
+    function submitAddSessionSlot(e, classId) {
+      e.preventDefault();
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls) return;
+      if (!cls.schedule) cls.schedule = [];
+      cls.schedule.push({ dayId: Number(document.getElementById('slotDayInp').value), start: document.getElementById('slotStartInp').value, end: document.getElementById('slotEndInp').value });
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function removeScheduleSlot(classId, slotIndex) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (cls && cls.schedule) { cls.schedule.splice(slotIndex, 1); savePermanentState(); renderCurrentTab(); }
+    }
+
+    function openAddOrEditClassModal(editId = '') {
+      const existing = editId ? appState.classes.find(c => c.id === editId) : null;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">${existing ? 'تعديل اسم ومستوى الفوج' : 'إضافة فوج تربوي جديد'}</h3>
+        <form onsubmit="submitClassModal(event, '${editId}')" class="space-y-3">
+          <input id="clsNameInp" type="text" value="${existing ? existing.name : ''}" required placeholder="مثال: السنة الثانية - فوج 3" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <select id="clsLevelInp" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
+            ${['السنة الأولى ابتدائي', 'السنة الثانية ابتدائي', 'السنة الثالثة ابتدائي', 'السنة الرابعة ابتدائي', 'السنة الخامسة ابتدائي'].map(lvl => `<option ${existing?.level === lvl ? 'selected' : ''}>${lvl}</option>`).join('')}
+          </select>
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ</button>
+        </form>
+      `);
+    }
+
+    function submitClassModal(e, editId) {
+      e.preventDefault();
+      const name = document.getElementById('clsNameInp').value.trim();
+      const level = document.getElementById('clsLevelInp').value;
+      if (editId) {
+        const cls = appState.classes.find(c => c.id === editId);
+        if (cls) { cls.name = name; cls.level = level; }
+      } else {
+        const newId = 'c_' + Date.now();
+        appState.classes.push({ id: newId, name, level, schedule: [{ dayId: 1, start: '08:30', end: '09:30' }] });
+        uiState.selectedClassId = newId;
+      }
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function deleteAssignedClass(classId) {
+      if (appState.classes.length <= 1) return;
+      appState.classes = appState.classes.filter(c => c.id !== classId);
+      uiState.selectedClassId = appState.classes[0].id;
+      savePermanentState(); renderCurrentTab();
+    }
+
+    function openAddEquipmentModal() {
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">إضافة عتاد / وسيلة رياضية</h3>
+        <form onsubmit="submitNewEquipmentModal(event)" class="space-y-3">
+          <input id="newEqName" type="text" required placeholder="اسم الوسيلة" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <input id="newEqCount" type="number" min="1" value="5" required class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <input id="newEqImgFile" type="file" accept="image/*" class="w-full text-xs" />
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ</button>
+        </form>
+      `);
+    }
+
+    function submitNewEquipmentModal(e) {
+      e.preventDefault();
+      const name = document.getElementById('newEqName').value.trim();
+      const count = Number(document.getElementById('newEqCount').value) || 1;
+      const file = document.getElementById('newEqImgFile').files?.[0];
+      const saveItem = (imgData) => {
+        appState.equipment.push({ id: 'eq_' + Date.now(), name, count, available: true, image: imgData || '' });
+        savePermanentState(); closeModal(); renderCurrentTab();
+      };
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => saveItem(ev.target.result);
+        reader.readAsDataURL(file);
+      } else saveItem('');
+    }
+
+    function uploadEquipmentPhoto(event, eqId) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { const eq = appState.equipment.find(x => x.id === eqId); if (eq) eq.image = ev.target.result; savePermanentState(); renderCurrentTab(); };
+      reader.readAsDataURL(file);
+    }
+
+    function uploadFacilityPhoto(event, facId) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { const fac = appState.facilities.find(x => x.id === facId); if (fac) fac.image = ev.target.result; savePermanentState(); renderCurrentTab(); };
+      reader.readAsDataURL(file);
+    }
+
+    function saveTeacherAndTermsForm(e) {
+      e.preventDefault();
+      appState.teacher.name = document.getElementById('tName').value.trim();
+      appState.teacher.school = document.getElementById('tSchool').value.trim();
+      appState.teacher.activeTerm = Number(document.getElementById('tActiveTerm').value);
+      [1, 2, 3].forEach(num => {
+        appState.teacher.terms[num].start = document.getElementById(`termStart_${num}`).value;
+        appState.teacher.terms[num].end = document.getElementById(`termEnd_${num}`).value;
+      });
+      savePermanentState(); renderCurrentTab();
+    }
+
+    function updatePermanentPin() {
+      const val = document.getElementById('newPinField').value.trim();
+      if (!/^\d{4}$/.test(val)) return;
+      appState.security.pinCode = val;
+      savePermanentState();
+    }
+
+    function saveIntegrationsForm(e) {
+      e.preventDefault();
+      appState.integrations.geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
+      appState.integrations.supabaseUrl = document.getElementById('sbUrlInput').value.trim();
+      appState.integrations.supabaseAnonKey = document.getElementById('sbKeyInput').value.trim();
+      savePermanentState();
+    }
+
+    function openAddHolidayModal() {
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">إضافة عيد / عطلة مدفوعة الأجر</h3>
+        <form onsubmit="submitHolidayModal(event)" class="space-y-3">
+          <input id="holTitle" type="text" required placeholder="اسم المناسبة" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="holDate" type="date" value="${getTodayISO()}" required class="rounded-xl border px-3 py-2 text-xs font-bold" />
+            <select id="holType" class="rounded-xl border px-2.5 py-2 text-xs font-bold bg-white"><option>عطلة مدفوعة الأجر</option><option>عيد وطني</option><option>عيد ديني</option></select>
+          </div>
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ</button>
+        </form>
+      `);
+    }
+
+    function submitHolidayModal(e) {
+      e.preventDefault();
+      const date = document.getElementById('holDate').value;
+      const title = document.getElementById('holTitle').value.trim();
+      const type = document.getElementById('holType').value;
+      appState.calendar.holidays.push({ id: 'hol_' + Date.now(), title, date, type, paidHoliday: true });
+      appState.evaluationDeductions = appState.evaluationDeductions.filter(d => d.date !== date);
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    /*************************************************************************
+     * 13. التصدير والاستيراد الشامل (Excel + Word)
+     *************************************************************************/
+    function exportDailyXLSX() {
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const rows = [['التاريخ', 'التوقيت', 'الفوج (القسم التربوي)', 'الميدان', 'المورد المعرفي', 'حالة الطقس', 'الملاحظات']];
+      appState.dailyLogs.forEach(l => {
+        const cls = appState.classes.find(c => c.id === l.classId);
+        rows.push([l.date, l.time, cls ? cls.name : (l.className || ''), l.domain, l.resource, l.weather || '', l.notes || '']);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'الدفتر اليومي');
+      XLSX.writeFile(wb, `الدفتر_اليومي_${getTodayISO()}.xlsx`);
+    }
+
+    function exportDailyWord() {
+      const rowsHtml = appState.dailyLogs.map(l => {
+        const cls = appState.classes.find(c => c.id === l.classId);
+        return `<tr><td>${l.date}</td><td>${l.time}</td><td>${cls ? cls.name : (l.className || '')}</td><td>${l.domain}</td><td>${l.resource}</td><td>${l.weather || ''}</td><td>${l.notes || ''}</td></tr>`;
+      }).join('');
+      downloadModernWord('الدفتر اليومي لمادة التربية البدنية', `<table><thead><tr><th>التاريخ</th><th>التوقيت</th><th>الفوج</th><th>الميدان</th><th>المورد المعرفي</th><th>الطقس</th><th>الملاحظات</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `الدفتر_اليومي_${getTodayISO()}.doc`);
+    }
+
+    function importDailyFromExcel(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      file.arrayBuffer().then(buf => {
+        const wb = XLSX.read(buf, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+        rows.forEach((r, idx) => {
+          if (idx > 0 && r[0] && r[4]) {
+            appState.dailyLogs.push({ id: 'dl_imp_' + Date.now() + '_' + idx, date: String(r[0]), time: String(r[1] || ''), classId: appState.classes[0]?.id || '', className: String(r[2] || ''), domain: String(r[3] || ''), resource: String(r[4] || ''), weather: String(r[5] || ''), notes: String(r[6] || '') });
+          }
+        });
+        savePermanentState(); renderCurrentTab();
+      });
+    }
+
+    function exportAttendanceXLSX() {
+      const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
+      const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
+      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
+      const absentSet = new Set((appState.attendanceRecords[key]?.absentStudents) || []);
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const rows = [['الرقم', 'اللقب والاسم', 'الفريق', 'الوضعية']];
+      students.forEach((s, i) => rows.push([i + 1, s.fullName, getTeamTitle(s.teamId), absentSet.has(s.id) ? 'غائب' : 'حاضر']));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'الغيابات');
+      XLSX.writeFile(wb, `الغيابات_${cls ? cls.name : ''}_${uiState.attendanceDate}.xlsx`);
+    }
+
+    function exportAttendanceWord() {
+      const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
+      const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
+      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
+      const absentSet = new Set((appState.attendanceRecords[key]?.absentStudents) || []);
+      const rowsHtml = students.map((s, i) => `<tr><td>${i + 1}</td><td>${s.fullName}</td><td>${getTeamTitle(s.teamId)}</td><td>${absentSet.has(s.id) ? 'غائب' : 'حاضر'}</td></tr>`).join('');
+      downloadModernWord(`دفتر الغيابات - ${cls ? cls.name : ''} (${uiState.attendanceDate})`, `<table><thead><tr><th>الرقم</th><th>الاسم</th><th>الفريق</th><th>الوضعية</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `الغيابات_${uiState.attendanceDate}.doc`);
+    }
+
+    function exportEvaluationXLSX() {
+      const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
+      const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const rows = [['الرقم', 'اللقب والاسم', 'الغيابات', 'السلوك', 'اللباس', 'المشاركة', 'التحكم', 'العلامة (/10)', 'تواريخ الخصم']];
+      students.forEach((s, i) => {
+        const sc = calculateStudentScore(s);
+        rows.push([i + 1, s.fullName, sc.criteriaBreakdown.absences.remaining, sc.criteriaBreakdown.behavior.remaining, sc.criteriaBreakdown.uniform.remaining, sc.criteriaBreakdown.participation.remaining, sc.criteriaBreakdown.motorControl.remaining, sc.finalScore, sc.logs.map(l => `${l.date} (${getCriterionLabel(l.criterionId)})`).join(' | ')]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'التقييم الموثق');
+      XLSX.writeFile(wb, `التقييم_الموثق_${cls ? cls.name : ''}_${getTodayISO()}.xlsx`);
+    }
+
+    function exportEvaluationWord() {
+      const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
+      const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
+      const rowsHtml = students.map((s, i) => {
+        const sc = calculateStudentScore(s);
+        return `<tr><td>${i + 1}</td><td>${s.fullName}</td><td>${sc.finalScore.toFixed(2)} / 10</td><td>${sc.logs.map(l => `${l.date}: ${getCriterionLabel(l.criterionId)}`).join('<br/>') || '—'}</td></tr>`;
+      }).join('');
+      downloadModernWord(`كشف التقييم الموثق - ${cls ? cls.name : ''}`, `<table><thead><tr><th>الرقم</th><th>الاسم</th><th>النقطة</th><th>تواريخ الخصم</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `التقييم_${getTodayISO()}.doc`);
+    }
+
+    function exportDiagnosticXLSX(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const students = appState.students.filter(s => s.classId === classId);
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const rows = [['الرقم', 'الاسم', ...appState.assessmentCriteria.map((c, i) => `م${i + 1}: ${c.text}`)]];
+      students.forEach((st, idx) => rows.push([idx + 1, st.fullName, ...appState.assessmentCriteria.map(c => appState.assessmentGrades[`${uiState.evalType}_${st.id}_${c.id}`] || '—')]));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'التقويم');
+      XLSX.writeFile(wb, `التقويم_${cls ? cls.name : ''}.xlsx`);
+    }
+
+    function exportDiagnosticWord(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const students = appState.students.filter(s => s.classId === classId);
+      const ths = appState.assessmentCriteria.map((_, i) => `<th>م${i + 1}</th>`).join('');
+      const trs = students.map((st, idx) => `<tr><td>${idx + 1}</td><td>${st.fullName}</td>${appState.assessmentCriteria.map(c => `<td>${appState.assessmentGrades[`${uiState.evalType}_${st.id}_${c.id}`] || '—'}</td>`).join('')}</tr>`).join('');
+      downloadModernWord(`شبكة التقويم - ${cls ? cls.name : ''}`, `<table><thead><tr><th>الرقم</th><th>الاسم</th>${ths}</tr></thead><tbody>${trs}</tbody></table>`, `التقويم_${getTodayISO()}.doc`);
+    }
+
+    function exportStudentsListXLSX(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const students = appState.students.filter(s => s.classId === classId);
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const rows = [['الرقم', 'اللقب والاسم', 'الجنس', 'القسم التربوي', 'الفريق']];
+      students.forEach((s, i) => rows.push([i + 1, s.fullName, s.gender === 'M' ? 'ذكر' : 'أنثى', cls ? cls.name : '', getTeamTitle(s.teamId)]));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'قائمة التلاميذ');
+      XLSX.writeFile(wb, `قائمة_${cls ? cls.name : 'التلاميذ'}.xlsx`);
+    }
+
+    function exportStudentsListWord(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const students = appState.students.filter(s => s.classId === classId);
+      const rowsHtml = students.map((s, i) => `<tr><td>${i + 1}</td><td>${s.fullName}</td><td>${s.gender === 'M' ? 'ذكر' : 'أنثى'}</td><td>${getTeamTitle(s.teamId)}</td></tr>`).join('');
+      downloadModernWord(`قائمة تلاميذ ${cls ? cls.name : ''}`, `<table><thead><tr><th>الرقم</th><th>اللقب والاسم</th><th>الجنس</th><th>الفريق</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `قائمة_${cls ? cls.name : 'التلاميذ'}.doc`);
+    }
+
+    function exportExemptionsXLSX() {
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const rows = [['الرقم', 'التلميذ', 'القسم / الفوج', 'سبب الإعفاء', 'المدة (أيام)', 'من تاريخ', 'إلى تاريخ']];
+      appState.exemptions.forEach((ex, i) => {
+        const st = appState.students.find(s => s.id === ex.studentId);
+        const cls = appState.classes.find(c => c.id === (ex.classId || st?.classId));
+        rows.push([i + 1, st ? st.fullName : (ex.studentName || ''), cls ? cls.name : '', ex.reason, ex.durationDays || calcDaysBetween(ex.startDate, ex.endDate), ex.startDate, ex.endDate]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'المعفيون طبياً');
+      XLSX.writeFile(wb, `المعفيون_طبيا_${getTodayISO()}.xlsx`);
+    }
+
+    function exportExemptionsWord() {
+      const rowsHtml = appState.exemptions.map((ex, i) => {
+        const st = appState.students.find(s => s.id === ex.studentId);
+        const cls = appState.classes.find(c => c.id === (ex.classId || st?.classId));
+        return `<tr><td>${i + 1}</td><td>${st ? st.fullName : (ex.studentName || '')}</td><td>${cls ? cls.name : ''}</td><td>${ex.reason}</td><td>${ex.durationDays || calcDaysBetween(ex.startDate, ex.endDate)} يوم</td><td>${ex.startDate} إلى ${ex.endDate}</td></tr>`;
+      }).join('');
+      downloadModernWord('قائمة التلاميذ المعفيين طبياً', `<table><thead><tr><th>الرقم</th><th>التلميذ</th><th>القسم</th><th>السبب</th><th>المدة</th><th>الفترة</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `المعفيون_${getTodayISO()}.doc`);
+    }
+
+    function importExemptionsFromExcel(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      file.arrayBuffer().then(buf => {
+        const wb = XLSX.read(buf, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+        rows.forEach((r, idx) => {
+          if (idx > 0 && r[1] && r[3]) {
+            appState.exemptions.push({ id: 'ex_imp_' + Date.now() + '_' + idx, studentName: String(r[1]), classId: appState.classes[0]?.id || '', reason: String(r[3]), durationDays: Number(r[4]) || 7, startDate: String(r[5] || getTodayISO()), endDate: String(r[6] || getTodayISO()) });
+          }
+        });
+        savePermanentState(); renderCurrentTab();
+      });
+    }
+
+    function exportInjuriesXLSX() {
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const rows = [['الرقم', 'الاسم واللقب', 'القسم / الفوج', 'التاريخ', 'مكان الملعب', 'موضع الجسم', 'نوع الإصابة', 'الإجراءات المتخذة']];
+      appState.injuries.forEach((inj, i) => {
+        const cls = appState.classes.find(c => c.id === inj.classId);
+        rows.push([i + 1, inj.studentName, cls ? cls.name : '', inj.date, inj.fieldLocation || '', inj.bodyPart || '', inj.type, inj.actions]);
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'سجل الإصابات');
+      XLSX.writeFile(wb, `سجل_الإصابات_${getTodayISO()}.xlsx`);
+    }
+
+    function exportInjuriesWord() {
+      const rowsHtml = appState.injuries.map((inj, i) => {
+        const cls = appState.classes.find(c => c.id === inj.classId);
+        return `<tr><td>${i + 1}</td><td>${inj.studentName}</td><td>${cls ? cls.name : ''}</td><td>${inj.date}</td><td>${inj.fieldLocation || ''}</td><td>${inj.bodyPart || ''}</td><td>${inj.type}</td><td>${inj.actions}</td></tr>`;
+      }).join('');
+      downloadModernWord('سجل الإصابات والحوادث المدرسية', `<table><thead><tr><th>الرقم</th><th>المصاب</th><th>الفوج</th><th>التاريخ</th><th>المكان</th><th>موضع الجسم</th><th>الإصابة</th><th>الإجراءات</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `سجل_الإصابات_${getTodayISO()}.doc`);
+    }
+
+    function importInjuriesFromExcel(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      file.arrayBuffer().then(buf => {
+        const wb = XLSX.read(buf, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+        rows.forEach((r, idx) => {
+          if (idx > 0 && r[1]) {
+            appState.injuries.push({ id: 'inj_imp_' + Date.now() + '_' + idx, studentName: String(r[1]), classId: appState.classes[0]?.id || '', date: String(r[3] || getTodayISO()), fieldLocation: String(r[4] || ''), bodyPart: String(r[5] || ''), type: String(r[6] || ''), actions: String(r[7] || '') });
+          }
+        });
+        savePermanentState(); renderCurrentTab();
+      });
+    }
+
+    function exportFullInspectionXLSX() {
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+      const summary = [
+        ['بطاقة التفتيش والإحصاء البيداغوجي الشامل'],
+        [`المؤسسة: ${appState.teacher.school}`, `الأستاذ: ${appState.teacher.name}`, `السنة: ${appState.teacher.academicYear}`],
+        [],
+        ['المؤشر', 'العدد / القيمة'],
+        ['الأقسام المسندة', appState.classes.length],
+        ['إجمالي التلاميذ', appState.students.length],
+        ['الحصص المنجزة', appState.dailyLogs.length],
+        ['المعفيون طبياً', appState.exemptions.length],
+        ['الإصابات المسجلة', appState.injuries.length],
+        ['الوسائل المتوفرة', appState.equipment.filter(e => e.available).length]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'بطاقة التفتيش');
+      XLSX.writeFile(wb, `تقرير_التفتيش_الشامل_${getTodayISO()}.xlsx`);
+    }
+
+    function exportFullInspectionWord() {
+      const html = `
+        <table>
+          <thead><tr><th>المؤشر البيداغوجي والإداري</th><th>العدد / الإحصاء</th></tr></thead>
+          <tbody>
+            <tr><td>عدد الأقسام / الأفواج المسندة</td><td>${appState.classes.length}</td></tr>
+            <tr><td>إجمالي التلاميذ</td><td>${appState.students.length}</td></tr>
+            <tr><td>الحصص المنجزة في الدفتر اليومي</td><td>${appState.dailyLogs.length}</td></tr>
+            <tr><td>التلاميذ المعفيون طبياً</td><td>${appState.exemptions.length}</td></tr>
+            <tr><td>الإصابات المدرسية المسجلة</td><td>${appState.injuries.length}</td></tr>
+            <tr><td>الوسائل الرياضية المتوفرة</td><td>${appState.equipment.filter(e => e.available).length} / ${appState.equipment.length}</td></tr>
+          </tbody>
+        </table>
+      `;
+      downloadModernWord('التقرير البيداغوجي الشامل للتفتيش والإدارة', html, `تقرير_التفتيش_${getTodayISO()}.doc`);
+    }
+
+    function downloadModernWord(title, innerHtml, filename) {
+      const docContent = `<html dir="rtl"><head><meta charset="UTF-8"><style>body{font-family:'Tajawal',Arial;direction:rtl}table{width:100%;border-collapse:collapse}th,td{border:1px solid #0F5C5E;padding:6px;text-align:right}th{background:#0F5C5E;color:#fff}</style></head><body><h2>${title}</h2><p>المؤسسة: ${appState.teacher.school} | الأستاذ: ${appState.teacher.name}</p>${innerHtml}</body></html>`;
+      const a = document.createElement('a');
+      a.href = 'data:application/msword;charset=utf-8,' + encodeURIComponent(docContent);
+      a.download = filename;
+      a.click();
+    }
+
+    function exportFullBackupJSON() {
+      const a = document.createElement('a');
+      a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
+      a.download = `نسخة_احتياطية_EPS_${getTodayISO()}.json`;
+      a.click();
+    }
+
+    /*************************************************************************
+     * 14. المساعد الذكي وأدوات الساحة
+     *************************************************************************/
+    function openGeminiAssistantModal() {
+      openModal(`
+        <div class="space-y-3">
+          <h3 class="text-lg font-black text-indigo-700">✨ المساعد البيداغوجي الذكي (Gemini AI)</h3>
+          <textarea id="aiPromptInput" rows="3" placeholder="اكتب طلبك البيداغوجي هنا..." class="w-full rounded-2xl border p-3 text-xs font-bold"></textarea>
+          <button onclick="askGeminiAssistant()" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-xs font-black">إرسال ✨</button>
+          <div id="aiResponseBox" class="hidden bg-slate-50 border rounded-2xl p-3 text-xs whitespace-pre-wrap"></div>
+        </div>
+      `);
+    }
+
+    async function askGeminiAssistant() {
+      const prompt = document.getElementById('aiPromptInput').value.trim();
+      const box = document.getElementById('aiResponseBox');
+      const apiKey = (appState.integrations?.geminiApiKey || '').trim();
+      if (!prompt) return;
+      box.classList.remove('hidden');
+      if (!apiKey) { box.textContent = 'أدخل مفتاح Gemini API أولاً من الإعدادات.'; return; }
+      box.textContent = 'جاري التوليد...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await res.json();
+        box.textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'تعذر الرد.';
+      } catch (e) { box.textContent = 'خطأ في الاتصال.'; }
+    }
+
+    let swInterval = null, swSeconds = 0;
+    function playWhistleSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(2850, ctx.currentTime);
+        gain.gain.setValueAtTime(0.45, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function openFieldToolsModal() {
+      openModal(`
+        <div class="text-center space-y-4">
+          <h3 class="text-lg font-black text-[#0F5C5E]">⏱️ أدوات الساحة الميدانية</h3>
+          <div id="swDisplay" class="text-4xl font-black text-[#0F2942] bg-[#F4F8F8] py-4 rounded-2xl font-mono">00:00</div>
+          <div class="flex justify-center gap-2">
+            <button onclick="if(!swInterval) swInterval=setInterval(()=>{swSeconds++; document.getElementById('swDisplay').textContent=String(Math.floor(swSeconds/60)).padStart(2,'0')+':'+String(swSeconds%60).padStart(2,'0');},1000)" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">بدء</button>
+            <button onclick="clearInterval(swInterval); swInterval=null;" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">إيقاف</button>
+            <button onclick="clearInterval(swInterval); swInterval=null; swSeconds=0; document.getElementById('swDisplay').textContent='00:00';" class="bg-slate-200 px-4 py-2 rounded-xl text-xs font-bold">تصفير</button>
+          </div>
+          <button onclick="playWhistleSound()" class="spring-btn w-full bg-[#C47D3B] text-white py-3 rounded-2xl text-sm font-black shadow">📣 إطلاق صافرة الحكم</button>
+          <button onclick="closeModal()" class="text-xs text-slate-500 font-bold">إغلاق</button>
+        </div>
+      `);
+    }
+
+    function openModal(html) {
+      document.getElementById('modalContainer').innerHTML = html;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+    document.getElementById('modalBackdrop').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+    (async function initApp() {
+      await loadPermanentState();
+      updateHeaderInfo();
+      switchMainTab('daily');
+      setTimeout(finishSplash, 1100);
+      setInterval(checkScheduledSessionsReminder, 30000);
+    })();
+  </script>
+</body>
+</html>
