@@ -3158,29 +3158,83 @@ function buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFoote
       return { cls, table, stats };
     }
 
-    function exportAttendanceXLSX() {
-      const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
-      const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
-      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
-      const absentSet = new Set((appState.attendanceRecords[key]?.absentStudents) || []);
-      const lateSet = new Set((appState.attendanceRecords[key]?.lateStudents) || []);
-      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-      const rows = [['الرقم', 'اللقب والاسم', 'الفريق', 'الوضعية']];
-      students.forEach((s, i) => rows.push([i + 1, s.fullName, getTeamTitle(s.teamId), absentSet.has(s.id) ? 'غائب' : lateSet.has(s.id) ? 'متأخر' : 'حاضر']));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'الغيابات');
-      saveWorkbookUniversal(wb, `الغيابات_${cls ? cls.name : ''}_${uiState.attendanceDate}.xlsx`);
+  // تجميع كل تواريخ الحصص المسجلة للفوج طوال الفصل مرتبة زمنياً
+    function getTermAttendanceSessions(classId) {
+      const termDates = getActiveTermDates();
+      const prefix = `${classId}`;
+      const datesSet = new Set();
+
+      Object.keys(appState.attendanceRecords || {}).forEach(k => {
+        // شكل المفتاح في الكود هو YYYY-MM-DD_classId
+        const splitIdx = k.lastIndexOf('_');
+        if (splitIdx === -1) return;
+        const dStr = k.slice(0, splitIdx);
+        const cId = k.slice(splitIdx + 1);
+        if (cId !== classId) return;
+        if (termDates.start && dStr < termDates.start) return;
+        if (termDates.end && dStr > termDates.end) return;
+        const rec = appState.attendanceRecords[k];
+        if (rec && ((rec.absentStudents && rec.absentStudents.length > 0) || (rec.lateStudents && rec.lateStudents.length > 0) || rec.dayStatus === 'custom')) {
+          datesSet.add(dStr);
+        }
+      });
+
+      // إذا لم يُسجل أي غياب/تأخر بعد، نضم التاريخ الحالي على الأقل
+      if (datesSet.size === 0 && uiState.attendanceDate) {
+        datesSet.add(uiState.attendanceDate);
+      }
+
+      return Array.from(datesSet).sort((a, b) => a.localeCompare(b));
     }
 
-    function exportAttendanceWord() {
-      const { cls, table, stats } = buildAttendanceTableAndStats();
-      downloadModernWord(`دفتر الغيابات والحضور — ${cls ? cls.name : ''}`, table, `الغيابات_${uiState.attendanceDate}.doc`, `التاريخ: ${formatArabicDate(uiState.attendanceDate)} (${uiState.attendanceDate})`, stats);
-    }
+    function buildTermAttendanceTableAndStats(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const students = appState.students.filter(s => s.classId === classId);
+      const sessionDates = getTermAttendanceSessions(classId);
+      const termObj = appState.teacher.terms[appState.teacher.activeTerm || 1] || appState.teacher.terms[1];
 
-    function exportAttendancePDF() {
-      const { cls, table, stats } = buildAttendanceTableAndStats();
-      exportOfficialPDF(`دفتر الغيابات والحضور — ${cls ? cls.name : ''}`, table, `التاريخ: ${formatArabicDate(uiState.attendanceDate)} (${uiState.attendanceDate})`, stats);
-    }
+      const dateHeaders = sessionDates.map(d => `<th>${d}</th>`).join('');
+      const rowsHtml = students.map((st, idx) => {
+        let absCount = 0;
+        let lateCount = 0;
+        const cells = sessionDates.map(d => {
+          const rec = appState.attendanceRecords[`${d}_${classId}`] || {};
+          const isAbs = (rec.absentStudents || []).includes(st.id);
+          const isLate = (rec.lateStudents || []).includes(st.id);
+          if (isAbs) { absCount++; return `<td style="background:#fee2e2; color:#b91c1c; font-weight:900;">غائب</td>`; }
+          if (isLate) { lateCount++; return `<td style="background:#fef3c7; color:#b45309; font-weight:900;">متأخر</td>`; }
+          return `<td>حاضر</td>`;
+        }).join('');
 
+        return `<tr>
+          <td>${idx + 1}</td>
+          <td style="text-align:right; font-weight:bold;">${st.fullName}</td>
+          ${cells}
+          <td style="font-weight:900; background:#E6F2F2;">غياب: ${absCount} | تأخر: ${lateCount}</td>
+        </tr>`;
+      }).join('');
+
+      const table = `<table>
+        <thead>
+          <tr>
+            <th>الرقم</th>
+            <th>اللقب والاسم</th>
+            ${dateHeaders}
+            <th>حصيلة الفصل</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>`;
+
+      const stats = `<div style="display:flex; justify-content:space-around; font-size:11.5px; font-weight:800;">
+        <span>الفصل: <strong>${termObj.name}</strong></span>
+        <span>عدد التلاميذ: <strong>${students.length}</strong></span>
+        <span>عدد الحصص الموثقة: <strong>${sessionDates.length}</strong></span>
+      </div>`;
+
+      return { cls, termObj, table, stats };
+    }
+    
     // تصدير كشف التقييم المستمر بنفس ستايل الصورة 3 بالضبط (الرقم، الاسم، المعايير 1..5، النقطة، الملاحظة + التذييل الإحصائي)
     function buildEvaluationStyle3TableAndStats() {
       const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
