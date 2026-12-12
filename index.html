@@ -60,14 +60,41 @@
     .body-zone:hover { fill: #f43f5e; }
     .body-zone.active-zone { fill: #e11d48; stroke: #881337; stroke-width: 2; }
 
-    @media print {
-      body * { visibility: hidden; }
-      #printArea, #printArea * { visibility: visible; }
-      #printArea {
-        position: fixed; inset: 0; width: 100%; height: 100%;
-        background: white !important; z-index: 99999; padding: 15px;
+@media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
       }
-      @page { size: A4 landscape; margin: 8mm; }
+      body > *:not(#printArea) {
+        display: none !important;
+      }
+      #printArea {
+        display: block !important;
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printArea table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto !important;
+      }
+      #printArea tr {
+        page-break-inside: avoid !important;
+        page-break-after: auto !important;
+      }
+      #printArea thead {
+        display: table-row-group !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
     }
   </style>
 </head>
@@ -444,29 +471,53 @@
     }
 
     // توليد الترويسة والتذييل الإحصائي الرسمي (نفس ستايل الصورة 3 لكل التصدير)
-    function buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFooterHtml = '') {
+function buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFooterHtml = '') {
       const termObj = appState.teacher.terms[appState.teacher.activeTerm || 1] || appState.teacher.terms[1];
       return `
-        <div style="font-family: 'Tajawal', Arial, sans-serif; direction: rtl; text-align: right; color: #0F2942; background: #fff; border: 2px solid #0F5C5E; border-radius: 10px; overflow: hidden;">
-          <div style="background: linear-gradient(90deg, #0F2942, #0F5C5E); color: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <div style="font-size: 11px; color: #F5B06C; font-weight: bold;">${appState.teacher.directorate || 'مديرية التربية'} • ${appState.teacher.school}</div>
-              <div style="font-size: 16px; font-weight: 900; margin-top: 2px;">${title}</div>
-            </div>
-            <div style="text-align: left; font-size: 11px; line-height: 1.6;">
-              <div><strong>الأستاذ:</strong> ${appState.teacher.name}</div>
-              <div><strong>السنة الدراسية:</strong> ${appState.teacher.academicYear} (${termObj.name})</div>
-            </div>
-          </div>
-          ${subBanner ? `<div style="background: #E6F2F2; color: #0F5C5E; padding: 7px 14px; font-size: 12px; font-weight: 800; border-bottom: 1px solid #cbd5e1;">${subBanner}</div>` : ''}
-          <div style="padding: 10px;">
+        <div style="font-family: 'Tajawal', Arial, sans-serif; direction: rtl; text-align: right; color: #0F2942; background: #fff; border: 2px solid #0F5C5E; border-radius: 8px; overflow: hidden;">
+          <table style="width:100%; border-collapse:collapse; border:none; margin:0;">
+            <tr style="background:#0F2942; color:#ffffff;">
+              <td style="border:none; padding:10px 14px; text-align:right;">
+                <div style="font-size:10px; color:#F5B06C; font-weight:bold;">${appState.teacher.directorate || 'مديرية التربية'} • ${appState.teacher.school}</div>
+                <div style="font-size:15px; font-weight:900; margin-top:2px;">${title}</div>
+              </td>
+              <td style="border:none; padding:10px 14px; text-align:left; font-size:11px; line-height:1.5;">
+                <div><strong>الأستاذ:</strong> ${appState.teacher.name}</div>
+                <div><strong>السنة:</strong> ${appState.teacher.academicYear} (${termObj.name})</div>
+              </td>
+            </tr>
+          </table>
+          ${subBanner ? `<div style="background:#E6F2F2; color:#0F5C5E; padding:6px 12px; font-size:11px; font-weight:800; border-top:1px solid #cbd5e1; border-bottom:1px solid #cbd5e1;">${subBanner}</div>` : ''}
+          <div style="padding:8px;">
             ${tableHtml}
           </div>
-          ${statsFooterHtml ? `<div style="background: #F8FAFC; border-top: 2px solid #0F5C5E; padding: 10px 14px;">${statsFooterHtml}</div>` : ''}
+          ${statsFooterHtml ? `<div style="background:#F8FAFC; border-top:2px solid #0F5C5E; padding:8px 12px;">${statsFooterHtml}</div>` : ''}
         </div>
       `;
     }
 
+    function exportOfficialPDF(title, tableHtml, subBanner = '', statsFooterHtml = '') {
+      const printEl = document.getElementById('printArea');
+      printEl.innerHTML = `
+        <style>
+          #printArea table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+          #printArea th, #printArea td { border: 1px solid #94a3b8; padding: 4px 6px; text-align: center; }
+          #printArea th { background-color: #0F5C5E !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          #printArea tr:nth-child(even) { background-color: #F4F8F8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        </style>
+        ${buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFooterHtml)}
+      `;
+      printEl.classList.remove('hidden');
+      showToast('جاري تجهيز ملف PDF...', 'success');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          printEl.innerHTML = '';
+          printEl.classList.add('hidden');
+        }, 700);
+      }, 250);
+    }
+    
     function downloadModernWord(title, tableHtml, filename, subBanner = '', statsFooterHtml = '') {
       const styledBody = buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFooterHtml);
       const docContent = `
