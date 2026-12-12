@@ -65,8 +65,9 @@
       #printArea, #printArea * { visibility: visible; }
       #printArea {
         position: fixed; inset: 0; width: 100%; height: 100%;
-        background: white !important; z-index: 99999; padding: 20px;
+        background: white !important; z-index: 99999; padding: 15px;
       }
+      @page { size: A4 landscape; margin: 8mm; }
     }
   </style>
 </head>
@@ -98,7 +99,6 @@
       <h2 id="welcomeGreeting" class="text-2xl font-black mb-1">مرحباً أستاذ</h2>
       <p id="welcomeSubtext" class="text-xs text-teal-100/90 mb-3"></p>
 
-      <!-- حالة الحساب السحابي المرتبط بالإيميل -->
       <div id="cloudAuthStatusBox" class="bg-white/10 border border-white/15 rounded-2xl p-3 mb-4 text-right">
         <div class="flex items-center justify-between">
           <span class="text-[11px] text-amber-300 font-extrabold">☁️ الحساب السحابي (الهاتف ⇄ الحاسوب):</span>
@@ -350,8 +350,8 @@
       ],
       calendar: {
         holidays: [
-          { id: 'h1', title: 'ذكرى اندلاع الثورة التحريرية', date: '2026-11-01', paidHoliday: true, type: 'عيد وطني' },
-          { id: 'h2', title: 'رأس السنة الأمازيغية (يناير)', date: '2027-01-12', paidHoliday: true, type: 'عطلة مدفوعة الأجر' }
+          { id: 'h1', title: 'ذكرى اندلاع الثورة التحريرية', date: '2026-11-01', endDate: '2026-11-01', paidHoliday: true, type: 'عيد وطني' },
+          { id: 'h2', title: 'رأس السنة الأمازيغية (يناير)', date: '2027-01-12', endDate: '2027-01-12', paidHoliday: true, type: 'عيد وطني' }
         ]
       },
       equipment: [
@@ -372,7 +372,8 @@
         { id: 'ac3', text: 'احترام قواعد اللعبة والتعاون مع أفراد الفريق' }
       ],
       assessmentGrades: {},
-      evaluationDeductions: []
+      evaluationDeductions: [],
+      manualScoreOverrides: {}
     };
 
     let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -403,7 +404,7 @@
     };
 
     /*************************************************************************
-     * 1. محرك التنزيل الشامل للهواتف (APK) والحواسيب (Excel & Word)
+     * 1. محرك التصدير والطباعة الموحد (PDF / Excel / Word بنفس تصميم التقرير الرسمي)
      *************************************************************************/
     async function universalFileDownloader(blob, filename) {
       try {
@@ -442,24 +443,63 @@
       universalFileDownloader(blob, filename);
     }
 
-    function downloadModernWord(title, innerHtml, filename) {
+    // توليد الترويسة والتذييل الإحصائي الرسمي (نفس ستايل الصورة 3 لكل التصدير)
+    function buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFooterHtml = '') {
+      const termObj = appState.teacher.terms[appState.teacher.activeTerm || 1] || appState.teacher.terms[1];
+      return `
+        <div style="font-family: 'Tajawal', Arial, sans-serif; direction: rtl; text-align: right; color: #0F2942; background: #fff; border: 2px solid #0F5C5E; border-radius: 10px; overflow: hidden;">
+          <div style="background: linear-gradient(90deg, #0F2942, #0F5C5E); color: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 11px; color: #F5B06C; font-weight: bold;">${appState.teacher.directorate || 'مديرية التربية'} • ${appState.teacher.school}</div>
+              <div style="font-size: 16px; font-weight: 900; margin-top: 2px;">${title}</div>
+            </div>
+            <div style="text-align: left; font-size: 11px; line-height: 1.6;">
+              <div><strong>الأستاذ:</strong> ${appState.teacher.name}</div>
+              <div><strong>السنة الدراسية:</strong> ${appState.teacher.academicYear} (${termObj.name})</div>
+            </div>
+          </div>
+          ${subBanner ? `<div style="background: #E6F2F2; color: #0F5C5E; padding: 7px 14px; font-size: 12px; font-weight: 800; border-bottom: 1px solid #cbd5e1;">${subBanner}</div>` : ''}
+          <div style="padding: 10px;">
+            ${tableHtml}
+          </div>
+          ${statsFooterHtml ? `<div style="background: #F8FAFC; border-top: 2px solid #0F5C5E; padding: 10px 14px;">${statsFooterHtml}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function downloadModernWord(title, tableHtml, filename, subBanner = '', statsFooterHtml = '') {
+      const styledBody = buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFooterHtml);
       const docContent = `
         <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40' dir="rtl" lang="ar">
         <head><meta charset="UTF-8"><style>
-          body { font-family: 'Tajawal', Arial, sans-serif; direction: rtl; text-align: right; padding: 15px; }
-          h2 { color: #0F5C5E; text-align: center; border-bottom: 2px solid #0F5C5E; padding-bottom: 8px; }
-          p { font-size: 13px; color: #333; }
-          table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
-          th, td { border: 1px solid #0F5C5E; padding: 7px; text-align: right; }
-          th { background-color: #0F5C5E; color: #ffffff; }
+          body { font-family: 'Tajawal', Arial, sans-serif; direction: rtl; text-align: right; margin: 10px; }
+          table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+          th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: center; }
+          th { background-color: #0F5C5E; color: #ffffff; font-weight: bold; }
+          tr:nth-child(even) { background-color: #F4F8F8; }
         </style></head>
-        <body>
-          <h2>${title}</h2>
-          <p><strong>المؤسسة:</strong> ${appState.teacher.school} &nbsp;|&nbsp; <strong>الأستاذ:</strong> ${appState.teacher.name} &nbsp;|&nbsp; <strong>السنة الدراسية:</strong> ${appState.teacher.academicYear}</p>
-          ${innerHtml}
-        </body></html>`;
+        <body>${styledBody}</body></html>`;
       const blob = new Blob(['\ufeff' + docContent], { type: 'application/msword;charset=utf-8' });
       universalFileDownloader(blob, filename);
+    }
+
+    function exportOfficialPDF(title, tableHtml, subBanner = '', statsFooterHtml = '') {
+      const printEl = document.getElementById('printArea');
+      printEl.innerHTML = `
+        <style>
+          #printArea table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          #printArea th, #printArea td { border: 1px solid #94a3b8; padding: 5px 7px; text-align: center; }
+          #printArea th { background-color: #0F5C5E !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          #printArea tr:nth-child(even) { background-color: #F4F8F8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        </style>
+        ${buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFooterHtml)}
+      `;
+      printEl.classList.remove('hidden');
+      showToast('جاري تجهيز ملف PDF للطباعة والحفظ...', 'success');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => printEl.classList.add('hidden'), 500);
+      }, 300);
     }
 
     /*************************************************************************
@@ -613,7 +653,8 @@
           ...(saved.teacher || {}),
           terms: { ...base.teacher.terms, ...((saved.teacher && saved.teacher.terms) || {}) }
         },
-        calendar: { ...base.calendar, ...(saved.calendar || {}) }
+        calendar: { ...base.calendar, ...(saved.calendar || {}) },
+        manualScoreOverrides: { ...(base.manualScoreOverrides || {}), ...(saved.manualScoreOverrides || {}) }
       };
       if (!merged.teams || merged.teams.length === 0) {
         merged.teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
@@ -702,7 +743,7 @@
     }
 
     /*************************************************************************
-     * 3. محرك الإشعارات والتذكير لمواعيد الحصص (متوافق مع الهاتف APK)
+     * 3. محرك الإشعارات والتذكير لمواعيد الحصص
      *************************************************************************/
     const firedNotificationsCache = new Set();
 
@@ -786,7 +827,7 @@
     function getUpcomingSessionSummary() {
       const todayISO = getTodayISO();
       const todayHoliday = getHolidayForDate(todayISO);
-      if (todayHoliday) return `🎉 عطلة رسمية مدفوعة الأجر: ${todayHoliday.title}`;
+      if (todayHoliday) return `📅 ${todayHoliday.type}: ${todayHoliday.title}`;
       const now = new Date();
       const todayDay = now.getDay();
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -851,11 +892,15 @@
     }
 
     /*************************************************************************
-     * 4. الرزنامة وحساب الحصص والتقويم
+     * 4. الرزنامة (من تاريخ إلى تاريخ: عطل، اختبارات، أعياد وطنية ودينية) وحساب الحصص
      *************************************************************************/
     function getHolidayForDate(dateStr) {
       if (!dateStr) return null;
-      return (appState.calendar.holidays || []).find(h => h.date === dateStr) || null;
+      return (appState.calendar.holidays || []).find(h => {
+        const start = h.date;
+        const end = h.endDate || h.date;
+        return dateStr >= start && dateStr <= end;
+      }) || null;
     }
 
     function getActiveTermDates() {
@@ -873,12 +918,11 @@
 
       const dayCounts = {};
       cls.schedule.forEach(s => { const d = Number(s.dayId); dayCounts[d] = (dayCounts[d] || 0) + 1; });
-      const holidaySet = new Set((appState.calendar.holidays || []).map(h => h.date));
       let count = 0;
       const cur = new Date(start);
       while (cur <= end) {
         const iso = new Date(cur.getTime() - cur.getTimezoneOffset() * 60000).toISOString().split('T')[0];
-        if (dayCounts[cur.getDay()] && !holidaySet.has(iso)) count += dayCounts[cur.getDay()];
+        if (dayCounts[cur.getDay()] && !getHolidayForDate(iso)) count += dayCounts[cur.getDay()];
         cur.setDate(cur.getDate() + 1);
       }
       return Math.max(count, 1);
@@ -886,6 +930,14 @@
 
     function getSingleDeductionValue(classId) {
       return Number((2 / calculateTermSessionsCount(classId)).toFixed(4));
+    }
+
+    function getPedagogicalRemark(score) {
+      if (score >= 9.5) return 'أداء متميز يفوق التوقع';
+      if (score >= 8) return 'جيد جداً مع إمكانية تطوير بسيطة';
+      if (score >= 6.5) return 'جيد مع إمكانية تطوير بسيطة';
+      if (score >= 5) return 'أداء مقبول يحتاج إلى دعم وتشجيع';
+      return 'أداء يحتاج إلى تدخل ودعم مكثف';
     }
 
     function calculateStudentScore(student) {
@@ -912,25 +964,41 @@
       });
 
       const bonus = (student.stars || 0) >= 4 ? Number(appState.teacher.starBonus || 0.125) : 0;
-      const finalScore = Math.min(10, Number((baseSum + bonus).toFixed(2)));
-      return { sessionsCount: N, unitPenalty: Number(unitPenalty.toFixed(3)), criteriaBreakdown, baseSum: Number(baseSum.toFixed(2)), bonus, finalScore, logs };
+      const autoScore = Math.min(10, Number((baseSum + bonus).toFixed(2)));
+      const hasOverride = appState.manualScoreOverrides && appState.manualScoreOverrides[student.id] !== undefined && appState.manualScoreOverrides[student.id] !== '';
+      const finalScore = hasOverride ? Number(appState.manualScoreOverrides[student.id]) : autoScore;
+
+      return { sessionsCount: N, unitPenalty: Number(unitPenalty.toFixed(3)), criteriaBreakdown, baseSum: Number(baseSum.toFixed(2)), bonus, autoScore, finalScore, hasOverride, logs };
     }
 
+    // مزامنة الغياب (خصم كامل) والتأخر (خصم نصف الغياب) إلى دفتر التقييم
     function syncAttendanceToEvaluation(dateStr, classId) {
       const key = `${dateStr}_${classId}`;
-      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', customStatusText: '', absentStudents: [], lateStudents: [] };
       appState.evaluationDeductions = appState.evaluationDeductions.filter(
         d => !(d.source === 'attendance' && d.date === dateStr && d.classId === classId)
       );
-      if (getHolidayForDate(dateStr) || rec.dayStatus === 'teacher_absent' || rec.dayStatus === 'holiday') return;
+      if (getHolidayForDate(dateStr) || rec.dayStatus === 'holiday' || rec.dayStatus === 'custom') return;
 
       const penalty = getSingleDeductionValue(classId);
+      const latePenalty = Number((penalty / 2).toFixed(4));
+
       (rec.absentStudents || []).forEach(studentId => {
         if (!getActiveExemption(studentId, dateStr)) {
           appState.evaluationDeductions.push({
-            id: 'ded_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            id: 'ded_abs_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
             studentId, classId, date: dateStr, criterionId: 'absences',
             amount: penalty, note: 'غياب مسجل في دفتر الغيابات', source: 'attendance'
+          });
+        }
+      });
+
+      (rec.lateStudents || []).forEach(studentId => {
+        if (!getActiveExemption(studentId, dateStr)) {
+          appState.evaluationDeductions.push({
+            id: 'ded_late_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            studentId, classId, date: dateStr, criterionId: 'absences',
+            amount: latePenalty, note: 'تأخر مسجل في دفتر الغيابات (نصف خصم)', source: 'attendance'
           });
         }
       });
@@ -1048,7 +1116,7 @@
     }
 
     /*************************************************************************
-     * 7. الدفتر اليومي
+     * 7. الدفتر اليومي (مع تصدير PDF / Excel / Word بنفس الستايل الرسمي)
      *************************************************************************/
     function renderDailyLogView() {
       let logs = [...appState.dailyLogs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -1067,7 +1135,7 @@
           <div>
             <span class="inline-block bg-white/15 text-teal-100 text-xs font-bold px-3 py-1 rounded-full mb-1">كراس المتابعة اليومية</span>
             <h2 class="text-xl sm:text-2xl font-black">الدفتر اليومي للحصص المنجزة</h2>
-            <p class="text-teal-100/90 text-xs mt-1">فلترة وبحث متقدم، حفظ ثابت للتاريخ، ومزامنة وتصدير مباشر لملفات Excel و Word.</p>
+            <p class="text-teal-100/90 text-xs mt-1">فلترة وبحث متقدم، حفظ ثابت للتاريخ، وتصدير منسق لملفات PDF و Excel و Word.</p>
           </div>
           <button onclick="openAddDailyModal()" class="spring-btn w-full sm:w-auto bg-[#C47D3B] hover:bg-[#9E6129] text-white font-black px-5 py-3 rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm">
             <span>+ إضافة حصة منجزة</span>
@@ -1076,7 +1144,7 @@
 
         ${todayHoliday ? `
           <div class="bg-amber-100 border-r-4 border-amber-600 text-amber-950 p-3.5 rounded-2xl mb-4 flex items-center justify-between gap-2 text-xs font-extrabold">
-            <span>🎉 تنبيه الرزنامة: اليوم (${formatArabicDate(getTodayISO())}) يوافق <strong>${todayHoliday.title}</strong> (${todayHoliday.type}).</span>
+            <span>📅 تنبيه الرزنامة: اليوم (${formatArabicDate(getTodayISO())}) يوافق <strong>${todayHoliday.title}</strong> (${todayHoliday.type}).</span>
             <button onclick="logHolidayInDaily('${todayHoliday.date}', '${todayHoliday.title}')" class="bg-amber-700 text-white px-3 py-1.5 rounded-xl shrink-0">تدوين في الدفتر</button>
           </div>
         ` : ''}
@@ -1103,8 +1171,9 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
             <span class="text-xs font-extrabold text-[#0F5C5E] bg-[#E6F2F2] px-3 py-1.5 rounded-xl">النتائج المعروضة: ${logs.length}</span>
             <div class="flex flex-wrap gap-2">
-              <button onclick="exportDailyXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📊 تصدير Excel (.xlsx)</button>
-              <button onclick="exportDailyWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📄 تصدير Word (.doc)</button>
+              <button onclick="exportDailyPDF()" class="spring-btn bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📕 تصدير PDF</button>
+              <button onclick="exportDailyXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📊 تصدير Excel</button>
+              <button onclick="exportDailyWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📄 تصدير Word</button>
               <label class="spring-btn cursor-pointer bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">
                 <span>📥 استيراد Excel</span>
                 <input type="file" accept=".xlsx,.xls,.csv" onchange="importDailyFromExcel(event)" class="hidden" />
@@ -1121,7 +1190,7 @@
               <div class="interactive-card bg-white rounded-2xl p-4 shadow-sm border ${isHol ? 'border-amber-400 bg-amber-50/40' : 'border-teal-900/10'} flex flex-col justify-between">
                 <div>
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <span class="${isHol ? 'bg-amber-600 text-white' : 'bg-[#E6F2F2] text-[#0F5C5E]'} text-xs font-extrabold px-2.5 py-1 rounded-full">${isHol ? '🎉 عطلة مدفوعة الأجر' : (cls ? cls.name : (log.className || 'فوج تربوي'))}</span>
+                    <span class="${isHol ? 'bg-amber-600 text-white' : 'bg-[#E6F2F2] text-[#0F5C5E]'} text-xs font-extrabold px-2.5 py-1 rounded-full">${isHol ? '📅 عطلة / مناسبة رسمية' : (cls ? cls.name : (log.className || 'فوج تربوي'))}</span>
                     <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-lg">📅 ${formatArabicDate(log.date)} (${log.date}) • <strong>${log.time || ''}</strong></span>
                   </div>
 
@@ -1147,7 +1216,7 @@
     function logHolidayInDaily(dateStr, title) {
       appState.dailyLogs.push({
         id: 'dl_hol_' + Date.now(), date: dateStr, time: 'طيلة اليوم', classId: '', className: 'جميع الأفواج',
-        domain: 'عطلة رسمية', weather: '—', resource: `عطلة رسمية مدفوعة الأجر بمناسبة: ${title}`,
+        domain: 'مناسبة رسمية', weather: '—', resource: `مناسبة / عطلة رسمية: ${title}`,
         notes: 'مسجل تلقائياً من الرزنامة البيداغوجية.', isHolidayEntry: true
       });
       savePermanentState(); renderCurrentTab();
@@ -1226,9 +1295,9 @@
       appState.dailyLogs.push({
         id: 'dl_' + Date.now(), date: d, time: document.getElementById('dlTime').value.trim(),
         classId: clsId, className: cls ? cls.name : '',
-        domain: hol ? 'عطلة رسمية' : document.getElementById('dlDomain').value,
+        domain: hol ? hol.type : document.getElementById('dlDomain').value,
         weather: document.getElementById('dlWeather').value,
-        resource: hol ? `عطلة رسمية مدفوعة الأجر (${hol.title})` : document.getElementById('dlResource').value.trim(),
+        resource: hol ? `${hol.type}: ${hol.title}` : document.getElementById('dlResource').value.trim(),
         notes: document.getElementById('dlNotes').value.trim(), isHolidayEntry: Boolean(hol)
       });
       savePermanentState(); closeModal(); renderCurrentTab();
@@ -1287,26 +1356,29 @@
     }
 
     /*************************************************************************
-     * 8. دفتر الغيابات والحضور
+     * 8. دفتر الغيابات والحضور (إضافة "متأخر" بنصف خصم + سبب يدوي مفتوح)
      *************************************************************************/
     function renderAttendanceView() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
       const dateStr = uiState.attendanceDate || getTodayISO();
       const holidayObj = getHolidayForDate(dateStr);
       const key = `${dateStr}_${classId}`;
-      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', customStatusText: '', absentStudents: [], lateStudents: [] };
       const students = appState.students.filter(s => s.classId === classId && s.fullName.includes(uiState.attendanceSearch.trim()));
+      const fullPenalty = getSingleDeductionValue(classId);
+      const halfPenalty = Number((fullPenalty / 2).toFixed(3));
 
       return `
         <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-teal-900/10 mb-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="text-lg sm:text-xl font-black text-[#0F5C5E]">دفتر الغيابات والحضور</h2>
-              <p class="text-xs text-slate-500">تتجدد القائمة تلقائياً مع كل تاريخ جديد وتُحفظ كل غيابات التلميذ بتواريخها.</p>
+              <h2 class="text-lg sm:text-xl font-black text-[#0F5C5E]">دفتر الغيابات والتأخرات والحضور</h2>
+              <p class="text-xs text-slate-500">الغائب يُخصم له (-${fullPenalty.toFixed(3)}) والمتأخر يُخصم له النصف (-${halfPenalty}) تلقائياً.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="exportAttendanceXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 تصدير Excel</button>
-              <button onclick="exportAttendanceWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 تصدير Word</button>
+              <button onclick="exportAttendancePDF()" class="spring-btn bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📕 PDF</button>
+              <button onclick="exportAttendanceXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
+              <button onclick="exportAttendanceWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
             </div>
           </div>
 
@@ -1320,13 +1392,19 @@
 
           ${holidayObj ? `
             <div class="bg-amber-100 border border-amber-400 text-amber-950 p-4 rounded-2xl text-center font-black text-sm">
-              🎉 هذا اليوم (${formatArabicDate(dateStr)}) مسجل كـ <u>${holidayObj.type}: ${holidayObj.title}</u>.
+              📅 هذا اليوم (${formatArabicDate(dateStr)}) مسجل في الرزنامة كـ <u>${holidayObj.type}: ${holidayObj.title}</u>.
             </div>
           ` : `
-            <div class="flex flex-wrap items-center gap-2 bg-[#F4F8F8] p-2.5 rounded-2xl">
-              <button onclick="setAttendanceDayStatus('normal')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'normal' ? 'bg-[#0F5C5E] text-white' : 'bg-white text-slate-600'}">يوم دراسة عادي</button>
-              <button onclick="setAttendanceDayStatus('teacher_absent')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'teacher_absent' ? 'bg-amber-600 text-white' : 'bg-white text-amber-800'}">تغيّب الأستاذ</button>
-              <button onclick="setAttendanceDayStatus('holiday')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'holiday' ? 'bg-[#0F2942] text-white' : 'bg-white text-[#0F2942]'}">عطلة طارئة</button>
+            <div class="bg-[#F4F8F8] p-3 rounded-2xl space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="setAttendanceDayStatus('normal')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'normal' ? 'bg-[#0F5C5E] text-white' : 'bg-white text-slate-600'}">يوم دراسة عادي</button>
+                <button onclick="setAttendanceDayStatus('custom')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${rec.dayStatus === 'custom' ? 'bg-amber-600 text-white' : 'bg-white text-amber-900'}">✍️ حالة خاصة / سبب يدوي (توقف الحصة)</button>
+              </div>
+              ${rec.dayStatus === 'custom' ? `
+                <div class="pt-1">
+                  <input type="text" value="${rec.customStatusText || ''}" oninput="updateCustomAttendanceReason(this.value)" placeholder="اكتب السبب يدوياً (مثال: غياب الأستاذ، سوء الأحوال الجوية، اجتماع تربوي، نشاط ثقافي...)" class="w-full rounded-xl border border-amber-400 px-3 py-2 text-xs font-extrabold bg-white text-[#0F2942]" />
+                </div>
+              ` : ''}
             </div>
           `}
         </div>
@@ -1335,9 +1413,13 @@
           <div class="space-y-2">
             ${students.map((st, idx) => {
               const isAbsent = (rec.absentStudents || []).includes(st.id);
+              const isLate = (rec.lateStudents || []).includes(st.id);
+              const isPresent = !isAbsent && !isLate;
               const activeEx = getActiveExemption(st.id, dateStr);
+              const rowStyle = isAbsent ? 'border-rose-300 bg-rose-50/40' : isLate ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200';
+
               return `
-                <div class="interactive-card bg-white rounded-2xl p-3 shadow-xs border ${isAbsent ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} flex flex-wrap items-center justify-between gap-2">
+                <div class="interactive-card bg-white rounded-2xl p-3 shadow-xs border ${rowStyle} flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5">
                     <span class="w-7 h-7 rounded-lg bg-[#E6F2F2] text-[#0F5C5E] font-black text-xs flex items-center justify-center">${idx + 1}</span>
                     <div>
@@ -1349,8 +1431,9 @@
                     </div>
                   </div>
                   <div class="flex items-center gap-1.5">
-                    <button onclick="toggleStudentAbsence('${st.id}', false)" class="spring-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${!isAbsent ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">حاضر</button>
-                    <button onclick="toggleStudentAbsence('${st.id}', true)" class="spring-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${isAbsent ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}">غائب</button>
+                    <button onclick="setStudentAttendanceStatus('${st.id}', 'present')" class="spring-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${isPresent ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">حاضر</button>
+                    <button onclick="setStudentAttendanceStatus('${st.id}', 'late')" class="spring-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${isLate ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600'}">متأخر (-½)</button>
+                    <button onclick="setStudentAttendanceStatus('${st.id}', 'absent')" class="spring-btn px-3 py-1.5 rounded-xl text-xs font-extrabold ${isAbsent ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}">غائب</button>
                   </div>
                 </div>
               `;
@@ -1362,35 +1445,54 @@
 
     function setAttendanceDayStatus(status) {
       const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
-      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', customStatusText: '', absentStudents: [], lateStudents: [] };
       rec.dayStatus = status;
       appState.attendanceRecords[key] = rec;
       syncAttendanceToEvaluation(uiState.attendanceDate, uiState.selectedClassId);
       savePermanentState(); renderCurrentTab();
     }
 
-    function toggleStudentAbsence(studentId, makeAbsent) {
+    function updateCustomAttendanceReason(txt) {
       const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
-      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', reason: '', absentStudents: [] };
-      const set = new Set(rec.absentStudents || []);
-      makeAbsent ? set.add(studentId) : set.delete(studentId);
-      rec.absentStudents = Array.from(set);
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'custom', customStatusText: '', absentStudents: [], lateStudents: [] };
+      rec.dayStatus = 'custom';
+      rec.customStatusText = txt;
       appState.attendanceRecords[key] = rec;
       syncAttendanceToEvaluation(uiState.attendanceDate, uiState.selectedClassId);
       savePermanentState(true);
-      showToast(makeAbsent ? `سُجل الغياب ليوم ${uiState.attendanceDate}` : 'تم تسجيل الحضور', makeAbsent ? 'warning' : 'success');
+    }
+
+    function setStudentAttendanceStatus(studentId, status) {
+      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
+      const rec = appState.attendanceRecords[key] || { dayStatus: 'normal', customStatusText: '', absentStudents: [], lateStudents: [] };
+      const absSet = new Set(rec.absentStudents || []);
+      const lateSet = new Set(rec.lateStudents || []);
+      absSet.delete(studentId);
+      lateSet.delete(studentId);
+
+      if (status === 'absent') absSet.add(studentId);
+      else if (status === 'late') lateSet.add(studentId);
+
+      rec.absentStudents = Array.from(absSet);
+      rec.lateStudents = Array.from(lateSet);
+      appState.attendanceRecords[key] = rec;
+      syncAttendanceToEvaluation(uiState.attendanceDate, uiState.selectedClassId);
+      savePermanentState(true);
+
+      const label = status === 'absent' ? `سُجل الغياب ليوم ${uiState.attendanceDate}` : status === 'late' ? `سُجل التأخر (خصم النصف)` : 'تم تسجيل الحضور';
+      showToast(label, status === 'present' ? 'success' : 'warning');
       renderCurrentTab();
     }
 
     /*************************************************************************
-     * 9. التقويم والتقييم (المستمر + التشخيصي والتحصيلي)
+     * 9. التقويم والتقييم (تعديل النقطة + تعديل وحذف المعايير + 1 و 0 في التشخيصي/التحصيلي)
      *************************************************************************/
     function renderEvaluationView() {
       return `
         <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg sm:text-xl font-black text-[#0F5C5E]">دفتر التقويم والتقييم البيداغوجي</h2>
-            <p class="text-xs text-slate-500">توثيق كل خصم بالتاريخ والمعيار، والتقويم التشخيصي والتحصيلي لكافة الأقسام.</p>
+            <p class="text-xs text-slate-500">توثيق الخصومات، إمكانية تعديل النقطة النهائية، وتقويم تشخيصي/تحصيلي بنظام (1 / 0).</p>
           </div>
           <div class="flex bg-[#F4F8F8] p-1 rounded-2xl">
             <button onclick="uiState.evalSubTab='continuous'; renderCurrentTab()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${uiState.evalSubTab === 'continuous' ? 'bg-[#0F5C5E] text-white shadow' : 'text-slate-600'}">التقييم المستمر (/10)</button>
@@ -1415,6 +1517,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span class="text-xs font-extrabold text-[#0F5C5E] bg-[#E6F2F2] px-3 py-1.5 rounded-xl">الفصل النشط: ${activeTermObj.name} • الحصص (N): ${N} • الخصم: -${unitPenalty.toFixed(3)}</span>
             <div class="flex flex-wrap gap-2">
+              <button onclick="exportEvaluationPDF()" class="spring-btn bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📕 تصدير PDF موثق</button>
               <button onclick="exportEvaluationXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📊 تصدير Excel موثق</button>
               <button onclick="exportEvaluationWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">📄 تصدير Word موثق</button>
             </div>
@@ -1469,10 +1572,13 @@
                   }).join('')}
                 </div>
 
-                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                   <span class="text-[11px] text-slate-500 font-bold">خصومات موثقة: ${sc.logs.length}</span>
-                  <div class="bg-[#0F2942] text-white px-3.5 py-1 rounded-xl text-sm font-black">
-                    ${sc.finalScore.toFixed(2)} <span class="text-[11px] font-normal">/ 10</span>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="openEditStudentScoreModal('${st.id}')" title="تعديل النقطة يدوياً" class="spring-btn bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-xl text-xs font-black">✎ تعديل النقطة</button>
+                    <div class="${sc.hasOverride ? 'bg-amber-700' : 'bg-[#0F2942]'} text-white px-3.5 py-1 rounded-xl text-sm font-black">
+                      ${sc.finalScore.toFixed(2)} <span class="text-[11px] font-normal">/ 10</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1480,6 +1586,42 @@
           }).join('')}
         </div>
       `;
+    }
+
+    function openEditStudentScoreModal(studentId) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      const sc = calculateStudentScore(st);
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-2">✎ تعديل نقطة التقييم المستمر</h3>
+        <p class="text-xs text-slate-600 mb-3">التلميذ: <strong>${st.fullName}</strong> • النقطة المحسوبة آلياً: <strong>${sc.autoScore.toFixed(2)} / 10</strong></p>
+        <form onsubmit="submitEditStudentScore(event, '${st.id}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">النقطة الجديدة (من 0 إلى 10):</label>
+            <input id="manualScoreInp" type="number" step="0.25" min="0" max="10" value="${sc.finalScore}" required class="w-full rounded-xl border px-3 py-2 text-base font-black text-center bg-[#F4F8F8]" />
+          </div>
+          <div class="flex flex-wrap justify-between gap-2 pt-2">
+            <button type="button" onclick="resetStudentScoreAuto('${st.id}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">↺ إعادة للحساب الآلي</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100">إلغاء</button>
+              <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#0F5C5E] text-white">حفظ النقطة</button>
+            </div>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitEditStudentScore(e, studentId) {
+      e.preventDefault();
+      const val = Number(document.getElementById('manualScoreInp').value);
+      if (!appState.manualScoreOverrides) appState.manualScoreOverrides = {};
+      appState.manualScoreOverrides[studentId] = Math.min(10, Math.max(0, val));
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function resetStudentScoreAuto(studentId) {
+      if (appState.manualScoreOverrides) delete appState.manualScoreOverrides[studentId];
+      savePermanentState(); closeModal(); renderCurrentTab();
     }
 
     function toggleDailyCriterionDeduction(studentId, criterionId) {
@@ -1498,6 +1640,7 @@
       savePermanentState(true); renderCurrentTab();
     }
 
+    // التقويم التشخيصي والتحصيلي: نظام 1 و 0 + تعديل المعيار وحذفه
     function renderDiagnosticSection() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
       const students = appState.students.filter(s => s.classId === classId);
@@ -1512,11 +1655,12 @@
               <button onclick="uiState.evalType='summative'; renderCurrentTab()" class="spring-btn px-3.5 py-2 rounded-xl text-xs font-extrabold ${uiState.evalType === 'summative' ? 'bg-[#0F5C5E] text-white shadow' : 'bg-slate-100'}">🎯 التقويم التحصيلي</button>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="openAddCriterionModal()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">+ إضافة معيار</button>
+              <button onclick="openAddOrEditCriterionModal()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">+ إضافة معيار</button>
               <label class="spring-btn cursor-pointer bg-purple-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold shadow">
                 <span>📥 استيراد معايير (Word / Excel)</span>
                 <input type="file" accept=".xlsx,.xls,.csv,.docx,.txt" onchange="importCriteriaFromFile(event)" class="hidden" />
               </label>
+              <button onclick="exportDiagnosticPDF('${classId}')" class="spring-btn bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📕 PDF</button>
               <button onclick="exportDiagnosticXLSX('${classId}')" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
               <button onclick="exportDiagnosticWord('${classId}')" class="spring-btn bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
             </div>
@@ -1526,7 +1670,7 @@
             <select onchange="uiState.selectedClassId=this.value; renderCurrentTab()" class="rounded-xl border px-3 py-2 text-xs sm:text-sm font-extrabold bg-[#F4F8F8]">
               ${appState.classes.map(c => `<option value="${c.id}" ${c.id === classId ? 'selected' : ''}>${c.name}</option>`).join('')}
             </select>
-            <span class="text-xs font-bold text-[#0F5C5E] bg-[#E6F2F2] px-3 py-1 rounded-xl">✅ المعايير المستوردة والمضافة (${appState.assessmentCriteria.length}) مفعّلة تلقائياً لكافة الأقسام</span>
+            <span class="text-xs font-bold text-[#0F5C5E] bg-[#E6F2F2] px-3 py-1 rounded-xl">✅ التقييم بنظام (1 = متحكم / 0 = غير متحكم) • المعايير (${appState.assessmentCriteria.length})</span>
           </div>
         </div>
 
@@ -1543,11 +1687,11 @@
               return `
                 <div class="p-3 rounded-2xl bg-[#F4F8F8] flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-extrabold text-[#0F2942] flex-1">${idx + 1}. ${c.text}</span>
-                  <div class="flex items-center gap-1">
-                    ${['أ', 'ب', 'ج', 'د'].map(l => `
-                      <button onclick="appState.assessmentGrades['${gKey}']='${l}'; savePermanentState(true); renderCurrentTab()" class="w-9 h-9 rounded-xl font-black text-xs ${cur === l ? 'bg-[#0F5C5E] text-white' : 'bg-white border'}">${l}</button>
-                    `).join('')}
-                    <button onclick="appState.assessmentCriteria=appState.assessmentCriteria.filter(x=>x.id!=='${c.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold px-2">✕</button>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="appState.assessmentGrades['${gKey}']='1'; savePermanentState(true); renderCurrentTab()" class="w-10 h-9 rounded-xl font-black text-xs ${cur === '1' ? 'bg-emerald-600 text-white shadow' : 'bg-white border text-slate-700'}">1</button>
+                    <button onclick="appState.assessmentGrades['${gKey}']='0'; savePermanentState(true); renderCurrentTab()" class="w-10 h-9 rounded-xl font-black text-xs ${cur === '0' ? 'bg-rose-600 text-white shadow' : 'bg-white border text-slate-700'}">0</button>
+                    <button onclick="openAddOrEditCriterionModal('${c.id}')" title="تعديل نص المعيار" class="bg-white border text-[#0F5C5E] font-bold px-2.5 py-1.5 rounded-xl text-xs">✎</button>
+                    <button onclick="deleteAssessmentCriterion('${c.id}')" title="حذف المعيار" class="bg-rose-50 text-rose-600 font-bold px-2.5 py-1.5 rounded-xl text-xs">✕</button>
                   </div>
                 </div>
               `;
@@ -1555,6 +1699,37 @@
           </div>
         </div>
       `;
+    }
+
+    function openAddOrEditCriterionModal(editId = '') {
+      const existing = editId ? appState.assessmentCriteria.find(c => c.id === editId) : null;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">${existing ? '✎ تعديل نص المعيار' : '➕ إضافة معيار تقويم جديد'}</h3>
+        <form onsubmit="submitCriterionModal(event, '${editId}')" class="space-y-3">
+          <input id="critTxt" type="text" value="${existing ? existing.text : ''}" required placeholder="اكتب نص المعيار..." class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100">إلغاء</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#0F5C5E] text-white">حفظ المعيار</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitCriterionModal(e, editId) {
+      e.preventDefault();
+      const text = document.getElementById('critTxt').value.trim();
+      if (editId) {
+        const crit = appState.assessmentCriteria.find(c => c.id === editId);
+        if (crit) crit.text = text;
+      } else {
+        appState.assessmentCriteria.push({ id: 'ac_' + Date.now(), text });
+      }
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function deleteAssessmentCriterion(critId) {
+      appState.assessmentCriteria = appState.assessmentCriteria.filter(x => x.id !== critId);
+      savePermanentState(); renderCurrentTab();
     }
 
     async function importCriteriaFromFile(event) {
@@ -1595,18 +1770,8 @@
       event.target.value = '';
     }
 
-    function openAddCriterionModal() {
-      openModal(`
-        <h3 class="text-base font-black text-[#0F5C5E] mb-3">➕ إضافة معيار تقويم جديد (لكافة الأقسام)</h3>
-        <form onsubmit="event.preventDefault(); appState.assessmentCriteria.push({id:'ac_'+Date.now(), text:document.getElementById('critTxt').value.trim()}); savePermanentState(); closeModal(); renderCurrentTab();" class="space-y-3">
-          <input id="critTxt" type="text" required placeholder="نص المعيار..." class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
-          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2 rounded-xl text-xs font-extrabold">حفظ المعيار</button>
-        </form>
-      `);
-    }
-
     /*************************************************************************
-     * 10. الفرق التربوية (إضافة + تعديل + حذف + اختيار اللون + صورة/أيقونة)
+     * 10. الفرق التربوية
      *************************************************************************/
     function renderTeams3DView() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
@@ -1687,11 +1852,11 @@
         <form onsubmit="submitTeamModal(event, '${editId}')" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs font-bold mb-1">اسم الفريق (مثال: فريق الأبطال):</label>
+              <label class="block text-xs font-bold mb-1">اسم الفريق:</label>
               <input id="tmTitleInp" type="text" value="${existing ? existing.title : ''}" required placeholder="فريق الأبطال" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-bold mb-1">الرمز / الترتيب (مثال: الفريق 05):</label>
+              <label class="block text-xs font-bold mb-1">الرمز / الترتيب:</label>
               <input id="tmCodeInp" type="text" value="${existing ? (existing.code || '') : `الفريق 0${teams.length + 1}`}" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
             </div>
           </div>
@@ -1789,7 +1954,7 @@
     }
 
     /*************************************************************************
-     * 11. قاعدة القوائم والاستيراد
+     * 11. قاعدة القوائم والاستيراد (مع زر تبديل الجنس السريع)
      *************************************************************************/
     function renderSourceDatabaseView() {
       const classId = uiState.selectedClassId || appState.classes[0]?.id || '';
@@ -1805,6 +1970,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="openSmartImportModal('${classId}')" class="spring-btn bg-indigo-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📂 استيراد (Excel / Word / نص)</button>
+              <button onclick="exportStudentsListPDF('${classId}')" class="spring-btn bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📕 PDF</button>
               <button onclick="exportStudentsListXLSX('${classId}')" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
               <button onclick="exportStudentsListWord('${classId}')" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
               <button onclick="openQuickAddStudentModal('${classId}')" class="spring-btn bg-[#0F5C5E] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">+ تلميذ</button>
@@ -1814,7 +1980,8 @@
         <div class="bg-white rounded-3xl p-4 shadow-sm border space-y-2">
           ${students.map((st, idx) => `
             <div class="flex items-center justify-between bg-[#F4F8F8] px-3.5 py-2.5 rounded-2xl text-xs">
-<span><strong>${idx + 1}. ${st.fullName}</strong> (<button onclick="st=appState.students.find(x=>x.id==='${st.id}'); if(st){st.gender=st.gender==='M'?'F':'M'; savePermanentState(true); renderCurrentTab();}" class="underline font-black text-[#0F5C5E] cursor-pointer">${st.gender === 'M' ? 'ذكر ⇄' : 'أنثى ⇄'}</button> • ${getTeamTitle(st.teamId)})</span>              <button onclick="appState.students=appState.students.filter(s=>s.id!=='${st.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
+              <span><strong>${idx + 1}. ${st.fullName}</strong> (<button onclick="st=appState.students.find(x=>x.id==='${st.id}'); if(st){st.gender=st.gender==='M'?'F':'M'; savePermanentState(true); renderCurrentTab();}" class="underline font-black text-[#0F5C5E] cursor-pointer">${st.gender === 'M' ? 'ذكر ⇄' : 'أنثى ⇄'}</button> • ${getTeamTitle(st.teamId)})</span>
+              <button onclick="appState.students=appState.students.filter(s=>s.id!=='${st.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
             </div>
           `).join('')}
         </div>
@@ -1916,7 +2083,7 @@
               const stCount = appState.students.filter(s => s.classId === c.id).length;
               const sched = (c.schedule || []).map(s => `${DAYS_AR.find(d => d.id == s.dayId)?.name || ''} (${s.start}-${s.end})`).join(' • ');
               return `<div class="p-3 bg-[#F4F8F8] rounded-xl flex flex-wrap justify-between gap-2">
-                <span><strong>${c.name}</strong> (${c.level}) — التوقيت: ${sched || 'غير محدد'}</span>
+                <span><strong>${c.name}</strong> (${c.level}) — عدد الحصص: <strong>${(c.schedule || []).length}</strong> (${sched || 'غير محدد'})</span>
                 <span class="bg-[#0F5C5E] text-white px-2.5 py-0.5 rounded-full font-bold">${stCount} تلميذ</span>
               </div>`;
             }).join('')}
@@ -1945,6 +2112,7 @@
           <div class="flex justify-between items-center mb-2">
             <h4 class="text-sm font-black text-amber-800">🩺 قائمة التلاميذ المعفيين طبياً (${appState.exemptions.length}):</h4>
             <div class="flex gap-1.5">
+              <button onclick="exportExemptionsPDF()" class="bg-rose-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📕 PDF</button>
               <button onclick="exportExemptionsXLSX()" class="bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📊 Excel</button>
               <button onclick="exportExemptionsWord()" class="bg-[#0F2942] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 Word</button>
             </div>
@@ -1964,6 +2132,7 @@
           <div class="flex justify-between items-center mb-2">
             <h4 class="text-sm font-black text-rose-800">🩹 سجل الإصابات المدرسية (${appState.injuries.length}):</h4>
             <div class="flex gap-1.5">
+              <button onclick="exportInjuriesPDF()" class="bg-rose-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📕 PDF</button>
               <button onclick="exportInjuriesXLSX()" class="bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📊 Excel</button>
               <button onclick="exportInjuriesWord()" class="bg-[#0F2942] text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📄 Word</button>
             </div>
@@ -1994,6 +2163,7 @@
               <p class="text-xs text-slate-500">اضغط على أي بطاقة أدناه لعرض تفاصيلها الكاملة، أو صدّر التقرير التفتيشي الشامل.</p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button onclick="exportFullInspectionPDF()" class="spring-btn bg-rose-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">📕 تصدير تقرير التفتيش PDF</button>
               <button onclick="exportFullInspectionXLSX()" class="spring-btn bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">📊 تصدير تقرير التفتيش Excel</button>
               <button onclick="exportFullInspectionWord()" class="spring-btn bg-[#0F2942] text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">📄 تصدير تقرير التفتيش Word</button>
             </div>
@@ -2017,7 +2187,7 @@
     }
 
     /*************************************************************************
-     * 13. ملف الأستاذ + المعفيون + الإصابات + الوسائل + المنشآت + الرزنامة + Supabase & Gemini
+     * 13. ملف الأستاذ + توقيت الأفواج المنظم (عدد الحصص + الحصة الأولى + الثانية + تعديل الوقت) + الرزنامة الشاملة
      *************************************************************************/
     function renderProfileView() {
       const subTabs = [
@@ -2111,34 +2281,49 @@
             <div class="space-y-4">
               <div class="bg-white rounded-3xl p-4 shadow-sm border border-teal-900/10 space-y-3">
                 <div class="flex items-center justify-between">
-                  <h3 class="text-sm font-black text-[#0F5C5E]">📅 جدول توقيت كل فوج (يدوي)</h3>
+                  <div>
+                    <h3 class="text-sm font-black text-[#0F5C5E]">📅 جدول توقيت كل فوج (منظم)</h3>
+                    <p class="text-[11px] text-slate-500">يحدد عدد الحصص الأسبوعية، الحصة الأولى، والحصة الثانية مع تعديل التوقيت.</p>
+                  </div>
                   <button onclick="openAddOrEditClassModal()" class="spring-btn bg-[#C47D3B] text-white px-3 py-1.5 rounded-xl text-xs font-extrabold">+ إضافة فوج</button>
                 </div>
-                <div class="space-y-2.5 max-h-[420px] overflow-y-auto">
-                  ${appState.classes.map(c => `
-                    <div class="bg-[#F4F8F8] p-3 rounded-2xl border border-teal-900/10 space-y-2">
-                      <div class="flex items-center justify-between">
-                        <div>
-                          <span class="font-black text-sm text-[#0F2942]">${c.name}</span>
-                          <span class="text-[10px] bg-white border px-2 py-0.5 rounded-full text-slate-600 mr-1">${c.level}</span>
+                <div class="space-y-3 max-h-[460px] overflow-y-auto">
+                  ${appState.classes.map(c => {
+                    const sched = c.schedule || [];
+                    return `
+                      <div class="bg-[#F4F8F8] p-3.5 rounded-2xl border border-teal-900/15 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-teal-900/10">
+                          <div>
+                            <span class="font-black text-sm text-[#0F2942]">${c.name}</span>
+                            <span class="text-[10px] bg-white border px-2 py-0.5 rounded-full text-slate-600 mr-1">${c.level}</span>
+                            <span class="text-[10px] bg-[#0F5C5E] text-white px-2 py-0.5 rounded-full font-bold mr-1">عدد الحصص: ${sched.length}</span>
+                          </div>
+                          <div class="flex items-center gap-1.5">
+                            <button onclick="openAddOrEditClassModal('${c.id}')" class="bg-white border border-teal-600/30 text-[#0F5C5E] px-2.5 py-1 rounded-lg text-[11px] font-extrabold">✎ تعديل الفوج والحصص</button>
+                            <button onclick="deleteAssignedClass('${c.id}')" class="text-rose-600 font-bold text-xs px-1.5">✕</button>
+                          </div>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                          <button onclick="openAddSessionSlotModal('${c.id}')" class="bg-[#0F5C5E] text-white px-2.5 py-1 rounded-lg text-[11px] font-extrabold">+ حصة</button>
-                          <button onclick="openAddOrEditClassModal('${c.id}')" class="bg-white border px-2 py-1 rounded-lg text-[11px] font-bold">تعديل</button>
-                          <button onclick="deleteAssignedClass('${c.id}')" class="text-rose-600 font-bold text-xs px-1">✕</button>
+
+                        <div class="space-y-1.5">
+                          ${sched.length === 0 ? '<p class="text-[11px] text-slate-400">لا توجد حصص مبرمجة لهذا الفوج.</p>' : sched.map((s, sIdx) => {
+                            const dName = DAYS_AR.find(d => d.id == s.dayId)?.name || '';
+                            const slotLabel = sIdx === 0 ? 'الحصة الأولى' : sIdx === 1 ? 'الحصة الثانية' : `الحصة ${sIdx + 1}`;
+                            return `
+                              <div class="flex items-center justify-between bg-white border border-teal-200 px-3 py-1.5 rounded-xl text-[11px]">
+                                <span class="font-extrabold text-[#0F2942]">
+                                  <strong class="text-[#0F5C5E]">${slotLabel}:</strong> ${dName} (${s.start} - ${s.end})
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                  <button onclick="openEditSingleSlotModal('${c.id}', ${sIdx})" class="bg-teal-50 text-[#0F5C5E] border border-teal-200 px-2 py-0.5 rounded-lg font-extrabold">✎ تعديل الوقت</button>
+                                  <button onclick="removeScheduleSlot('${c.id}', ${sIdx})" class="text-rose-500 font-black px-1">×</button>
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
                         </div>
                       </div>
-                      <div class="flex flex-wrap gap-1.5">
-                        ${(c.schedule || []).map((s, sIdx) => {
-                          const dName = DAYS_AR.find(d => d.id == s.dayId)?.name || '';
-                          return `<span class="inline-flex items-center gap-1.5 bg-white border border-teal-200 text-[#0F5C5E] px-2.5 py-1 rounded-xl text-[11px] font-extrabold">
-                            <span>⏰ ${dName}: ${s.start} - ${s.end}</span>
-                            <button onclick="removeScheduleSlot('${c.id}', ${sIdx})" class="text-rose-500 font-black">×</button>
-                          </span>`;
-                        }).join('')}
-                      </div>
-                    </div>
-                  `).join('')}
+                    `;
+                  }).join('')}
                 </div>
               </div>
 
@@ -2179,8 +2364,9 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <button onclick="openAddExemptionModal()" class="spring-btn bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">+ إضافة إعفاء طبي</button>
-                <button onclick="exportExemptionsXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 تصدير Excel</button>
-                <button onclick="exportExemptionsWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 تصدير Word</button>
+                <button onclick="exportExemptionsPDF()" class="spring-btn bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📕 PDF</button>
+                <button onclick="exportExemptionsXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
+                <button onclick="exportExemptionsWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
                 <label class="spring-btn cursor-pointer bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">
                   <span>📥 استيراد Excel</span>
                   <input type="file" accept=".xlsx,.xls,.csv" onchange="importExemptionsFromExcel(event)" class="hidden" />
@@ -2238,8 +2424,9 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <button onclick="openAddInjuryModal()" class="spring-btn bg-rose-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">+ تسجيل إصابة جديدة</button>
-                <button onclick="exportInjuriesXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 تصدير Excel</button>
-                <button onclick="exportInjuriesWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 تصدير Word</button>
+                <button onclick="exportInjuriesPDF()" class="spring-btn bg-rose-800 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📕 PDF</button>
+                <button onclick="exportInjuriesXLSX()" class="spring-btn bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📊 Excel</button>
+                <button onclick="exportInjuriesWord()" class="spring-btn bg-[#0F2942] text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">📄 Word</button>
                 <label class="spring-btn cursor-pointer bg-amber-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold">
                   <span>📥 استيراد Excel</span>
                   <input type="file" accept=".xlsx,.xls,.csv" onchange="importInjuriesFromExcel(event)" class="hidden" />
@@ -2330,24 +2517,42 @@
         `;
       }
 
+      // تبويب الرزنامة الشاملة (من تاريخ إلى تاريخ: عطل، اختبارات، أعياد وطنية ودينية)
       if (sub === 'calendar') {
         return `
-          <div class="bg-white rounded-3xl p-4 border space-y-3">
-            <div class="flex justify-between items-center">
-              <h3 class="text-base font-black text-[#0F5C5E]">الرزنامة والأعياد المدفوعة الأجر</h3>
-              <button onclick="openAddHolidayModal()" class="bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-extrabold">+ إضافة عيد / عطلة</button>
-            </div>
-            ${appState.calendar.holidays.map(h => `
-              <div class="p-3 bg-amber-50 rounded-xl flex justify-between text-xs">
-                <span><strong>${h.title}</strong> (${h.date}) — ${h.type}</span>
-                <button onclick="appState.calendar.holidays=appState.calendar.holidays.filter(x=>x.id!=='${h.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold">حذف</button>
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-teal-900/10 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h3 class="text-base font-black text-[#0F5C5E]">📅 الرزنامة البيداغوجية الشاملة (عطل، اختبارات، أعياد وطنية ودينية)</h3>
+                <p class="text-xs text-slate-500">تُحتسب الفترات المسجلة (من تاريخ إلى تاريخ) تلقائياً في عدد حصص الفصل ودفتر الغيابات.</p>
               </div>
-            `).join('')}
+              <button onclick="openAddHolidayModal()" class="spring-btn bg-[#C47D3B] text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow">+ إضافة فترة / مناسبة</button>
+            </div>
+            <div class="space-y-2">
+              ${appState.calendar.holidays.map(h => {
+                const endD = h.endDate || h.date;
+                const daysCount = calcDaysBetween(h.date, endD);
+                const badgeColor = h.type.includes('اختبار') ? 'bg-indigo-600 text-white' : h.type.includes('ديني') ? 'bg-emerald-700 text-white' : h.type.includes('وطني') ? 'bg-rose-700 text-white' : 'bg-amber-600 text-white';
+                return `
+                  <div class="p-3.5 bg-[#F4F8F8] border border-teal-900/10 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="${badgeColor} px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">${h.type}</span>
+                        <strong class="text-sm text-[#0F2942]">${h.title}</strong>
+                      </div>
+                      <div class="text-slate-600 font-bold">
+                        📅 من <strong>${h.date}</strong> إلى <strong>${endD}</strong> (المدة: ${daysCount} يوم)
+                      </div>
+                    </div>
+                    <button onclick="appState.calendar.holidays=appState.calendar.holidays.filter(x=>x.id!=='${h.id}'); savePermanentState(); renderCurrentTab();" class="text-rose-600 font-bold px-2.5 py-1 rounded hover:bg-rose-100">حذف</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         `;
       }
 
-      // التبويب السابع: Gemini و Supabase + المزامنة بالإيميل
       const integ = appState.integrations || {};
       const connectedEmail = currentCloudUser?.email || integ.userEmail;
 
@@ -2395,6 +2600,148 @@
           </div>
         </div>
       `;
+    }
+
+    // نافذة إضافة أو تعديل الفوج مع عدد الحصص + الحصة الأولى + الحصة الثانية + إضافة حصص أخرى
+    function openAddOrEditClassModal(editId = '') {
+      const existing = editId ? appState.classes.find(c => c.id === editId) : null;
+      const sched = existing?.schedule || [{ dayId: 1, start: '08:30', end: '09:30' }, { dayId: 3, start: '10:00', end: '11:00' }];
+      const countVal = Math.max(sched.length, 1);
+
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">${existing ? '✎ تعديل الفوج وعدد الحصص وتوقيتها' : '➕ إضافة فوج تربوي وتحديد حصصه'}</h3>
+        <form onsubmit="submitClassModal(event, '${editId}')" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">اسم الفوج:</label>
+              <input id="clsNameInp" type="text" value="${existing ? existing.name : ''}" required placeholder="مثال: السنة الثانية - فوج 1" class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">المستوى:</label>
+              <select id="clsLevelInp" class="w-full rounded-xl border px-2.5 py-2 text-xs font-bold bg-white">
+                ${['السنة الأولى ابتدائي', 'السنة الثانية ابتدائي', 'السنة الثالثة ابتدائي', 'السنة الرابعة ابتدائي', 'السنة الخامسة ابتدائي'].map(lvl => `<option ${existing?.level === lvl ? 'selected' : ''}>${lvl}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">وش حال عندهم من حصة؟</label>
+              <input id="clsSessionsCountInp" type="number" min="1" max="6" value="${countVal}" oninput="renderDynamicClassSlotsInputs(this.value)" class="w-full rounded-xl border px-3 py-2 text-xs font-black text-center bg-[#F4F8F8]" />
+            </div>
+          </div>
+
+          <div id="dynamicClassSlotsBox" class="space-y-2 max-h-60 overflow-y-auto pt-1"></div>
+
+          <button type="button" onclick="addExtraSlotRowInModal()" class="w-full border-2 border-dashed border-[#0F5C5E]/40 text-[#0F5C5E] py-1.5 rounded-xl text-xs font-extrabold">+ إضافة حصة أخرى مع توقيتها</button>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100">إلغاء</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#0F5C5E] text-white">حفظ الفوج والتوقيت</button>
+          </div>
+        </form>
+      `);
+      window._tempModalSlots = JSON.parse(JSON.stringify(sched));
+      renderDynamicClassSlotsInputs(countVal);
+    }
+
+    function renderDynamicClassSlotsInputs(count) {
+      const n = Math.max(1, Math.min(6, Number(count) || 1));
+      const box = document.getElementById('dynamicClassSlotsBox');
+      if (!box) return;
+      const cur = window._tempModalSlots || [];
+      while (cur.length < n) cur.push({ dayId: 1, start: '08:30', end: '09:30' });
+      cur.length = n;
+
+      box.innerHTML = cur.map((s, idx) => {
+        const title = idx === 0 ? '🕒 الحصة الأولى وتوقيتها:' : idx === 1 ? '🕒 الحصة الثانية وتوقيتها:' : `🕒 الحصة ${idx + 1} وتوقيتها:`;
+        return `
+          <div class="bg-[#F4F8F8] p-2.5 rounded-2xl border border-teal-900/10 space-y-1.5">
+            <div class="text-xs font-black text-[#0F5C5E]">${title}</div>
+            <div class="grid grid-cols-3 gap-2">
+              <select onchange="window._tempModalSlots[${idx}].dayId=Number(this.value)" class="rounded-xl border px-2 py-1.5 text-xs font-bold bg-white">
+                ${DAYS_AR.map(d => `<option value="${d.id}" ${Number(s.dayId) === d.id ? 'selected' : ''}>${d.name}</option>`).join('')}
+              </select>
+              <input type="time" value="${s.start}" onchange="window._tempModalSlots[${idx}].start=this.value" class="rounded-xl border px-2 py-1.5 text-xs font-bold bg-white" />
+              <input type="time" value="${s.end}" onchange="window._tempModalSlots[${idx}].end=this.value" class="rounded-xl border px-2 py-1.5 text-xs font-bold bg-white" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addExtraSlotRowInModal() {
+      const inp = document.getElementById('clsSessionsCountInp');
+      if (!inp) return;
+      const nextVal = Math.min(6, (Number(inp.value) || 1) + 1);
+      inp.value = nextVal;
+      renderDynamicClassSlotsInputs(nextVal);
+    }
+
+    function submitClassModal(e, editId) {
+      e.preventDefault();
+      const name = document.getElementById('clsNameInp').value.trim();
+      const level = document.getElementById('clsLevelInp').value;
+      const schedule = window._tempModalSlots || [{ dayId: 1, start: '08:30', end: '09:30' }];
+      if (editId) {
+        const cls = appState.classes.find(c => c.id === editId);
+        if (cls) { cls.name = name; cls.level = level; cls.schedule = schedule; }
+      } else {
+        const newId = 'c_' + Date.now();
+        appState.classes.push({ id: newId, name, level, schedule });
+        uiState.selectedClassId = newId;
+      }
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function openEditSingleSlotModal(classId, slotIndex) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls || !cls.schedule?.[slotIndex]) return;
+      const slot = cls.schedule[slotIndex];
+      const title = slotIndex === 0 ? 'الحصة الأولى' : slotIndex === 1 ? 'الحصة الثانية' : `الحصة ${slotIndex + 1}`;
+      openModal(`
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">✎ تعديل توقيت ${title} — (${cls.name})</h3>
+        <form onsubmit="submitEditSingleSlot(event, '${classId}', ${slotIndex})" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">اليوم:</label>
+            <select id="edSlotDay" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
+              ${DAYS_AR.map(d => `<option value="${d.id}" ${Number(slot.dayId) === d.id ? 'selected' : ''}>${d.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">من الساعة:</label>
+              <input id="edSlotStart" type="time" value="${slot.start}" required class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">إلى الساعة:</label>
+              <input id="edSlotEnd" type="time" value="${slot.end}" required class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ التوقيت</button>
+        </form>
+      `);
+    }
+
+    function submitEditSingleSlot(e, classId, slotIndex) {
+      e.preventDefault();
+      const cls = appState.classes.find(c => c.id === classId);
+      if (!cls || !cls.schedule?.[slotIndex]) return;
+      cls.schedule[slotIndex] = {
+        dayId: Number(document.getElementById('edSlotDay').value),
+        start: document.getElementById('edSlotStart').value,
+        end: document.getElementById('edSlotEnd').value
+      };
+      savePermanentState(); closeModal(); renderCurrentTab();
+    }
+
+    function removeScheduleSlot(classId, slotIndex) {
+      const cls = appState.classes.find(c => c.id === classId);
+      if (cls && cls.schedule) { cls.schedule.splice(slotIndex, 1); savePermanentState(); renderCurrentTab(); }
+    }
+
+    function deleteAssignedClass(classId) {
+      if (appState.classes.length <= 1) return;
+      appState.classes = appState.classes.filter(c => c.id !== classId);
+      uiState.selectedClassId = appState.classes[0].id;
+      savePermanentState(); renderCurrentTab();
     }
 
     function openAddExemptionModal() {
@@ -2576,72 +2923,6 @@
       } else saveInj('');
     }
 
-    function openAddSessionSlotModal(classId) {
-      const cls = appState.classes.find(c => c.id === classId);
-      if (!cls) return;
-      openModal(`
-        <h3 class="text-base font-black text-[#0F5C5E] mb-3">⏰ إضافة حصة أسبوعية لـ (${cls.name})</h3>
-        <form onsubmit="submitAddSessionSlot(event, '${classId}')" class="space-y-3">
-          <select id="slotDayInp" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">${DAYS_AR.map(d => `<option value="${d.id}">${d.name}</option>`).join('')}</select>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="slotStartInp" type="time" value="08:30" required class="rounded-xl border px-3 py-2 text-xs font-bold" />
-            <input id="slotEndInp" type="time" value="09:30" required class="rounded-xl border px-3 py-2 text-xs font-bold" />
-          </div>
-          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">إضافة الحصة</button>
-        </form>
-      `);
-    }
-
-    function submitAddSessionSlot(e, classId) {
-      e.preventDefault();
-      const cls = appState.classes.find(c => c.id === classId);
-      if (!cls) return;
-      if (!cls.schedule) cls.schedule = [];
-      cls.schedule.push({ dayId: Number(document.getElementById('slotDayInp').value), start: document.getElementById('slotStartInp').value, end: document.getElementById('slotEndInp').value });
-      savePermanentState(); closeModal(); renderCurrentTab();
-    }
-
-    function removeScheduleSlot(classId, slotIndex) {
-      const cls = appState.classes.find(c => c.id === classId);
-      if (cls && cls.schedule) { cls.schedule.splice(slotIndex, 1); savePermanentState(); renderCurrentTab(); }
-    }
-
-    function openAddOrEditClassModal(editId = '') {
-      const existing = editId ? appState.classes.find(c => c.id === editId) : null;
-      openModal(`
-        <h3 class="text-base font-black text-[#0F5C5E] mb-3">${existing ? 'تعديل اسم ومستوى الفوج' : 'إضافة فوج تربوي جديد'}</h3>
-        <form onsubmit="submitClassModal(event, '${editId}')" class="space-y-3">
-          <input id="clsNameInp" type="text" value="${existing ? existing.name : ''}" required placeholder="مثال: السنة الثانية - فوج 3" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
-          <select id="clsLevelInp" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
-            ${['السنة الأولى ابتدائي', 'السنة الثانية ابتدائي', 'السنة الثالثة ابتدائي', 'السنة الرابعة ابتدائي', 'السنة الخامسة ابتدائي'].map(lvl => `<option ${existing?.level === lvl ? 'selected' : ''}>${lvl}</option>`).join('')}
-          </select>
-          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ</button>
-        </form>
-      `);
-    }
-
-    function submitClassModal(e, editId) {
-      e.preventDefault();
-      const name = document.getElementById('clsNameInp').value.trim();
-      const level = document.getElementById('clsLevelInp').value;
-      if (editId) {
-        const cls = appState.classes.find(c => c.id === editId);
-        if (cls) { cls.name = name; cls.level = level; }
-      } else {
-        const newId = 'c_' + Date.now();
-        appState.classes.push({ id: newId, name, level, schedule: [{ dayId: 1, start: '08:30', end: '09:30' }] });
-        uiState.selectedClassId = newId;
-      }
-      savePermanentState(); closeModal(); renderCurrentTab();
-    }
-
-    function deleteAssignedClass(classId) {
-      if (appState.classes.length <= 1) return;
-      appState.classes = appState.classes.filter(c => c.id !== classId);
-      uiState.selectedClassId = appState.classes[0].id;
-      savePermanentState(); renderCurrentTab();
-    }
-
     function openAddEquipmentModal() {
       openModal(`
         <h3 class="text-base font-black text-[#0F5C5E] mb-3">إضافة عتاد / وسيلة رياضية</h3>
@@ -2715,15 +2996,35 @@
     }
 
     function openAddHolidayModal() {
+      const today = getTodayISO();
       openModal(`
-        <h3 class="text-base font-black text-[#0F5C5E] mb-3">إضافة عيد / عطلة مدفوعة الأجر</h3>
+        <h3 class="text-base font-black text-[#0F5C5E] mb-3">📅 إضافة عطلة / اختبارات / عيد وطني أو ديني</h3>
         <form onsubmit="submitHolidayModal(event)" class="space-y-3">
-          <input id="holTitle" type="text" required placeholder="اسم المناسبة" class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="holDate" type="date" value="${getTodayISO()}" required class="rounded-xl border px-3 py-2 text-xs font-bold" />
-            <select id="holType" class="rounded-xl border px-2.5 py-2 text-xs font-bold bg-white"><option>عطلة مدفوعة الأجر</option><option>عيد وطني</option><option>عيد ديني</option></select>
+          <div>
+            <label class="block text-xs font-bold mb-1">نوع الفترة / المناسبة:</label>
+            <select id="holType" class="w-full rounded-xl border px-3 py-2 text-xs font-bold bg-white">
+              <option value="عطلة مدرسية">🏖️ عطلة مدرسية (الخريف / الشتاء / الربيع / الصيف)</option>
+              <option value="فترة اختبارات">📝 فترة الاختبارات الفصلية</option>
+              <option value="عيد وطني">🇩🇿 عيد وطني</option>
+              <option value="عيد ديني">🕌 عيد ديني</option>
+              <option value="عطلة مدفوعة الأجر">📅 عطلة مدفوعة الأجر</option>
+            </select>
           </div>
-          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ</button>
+          <div>
+            <label class="block text-xs font-bold mb-1">عنوان المناسبة أو الفترة:</label>
+            <input id="holTitle" type="text" required placeholder="مثال: عطلة الشتاء / اختبارات الفصل الأول / عيد الفطر..." class="w-full rounded-xl border px-3 py-2 text-sm font-bold" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold mb-1">من تاريخ:</label>
+              <input id="holDate" type="date" value="${today}" required class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">إلى تاريخ:</label>
+              <input id="holEndDate" type="date" value="${today}" required class="w-full rounded-xl border px-3 py-2 text-xs font-bold" />
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-[#0F5C5E] text-white py-2.5 rounded-xl text-xs font-extrabold">حفظ في الرزنامة</button>
         </form>
       `);
     }
@@ -2731,33 +3032,49 @@
     function submitHolidayModal(e) {
       e.preventDefault();
       const date = document.getElementById('holDate').value;
+      const endDate = document.getElementById('holEndDate').value || date;
       const title = document.getElementById('holTitle').value.trim();
       const type = document.getElementById('holType').value;
-      appState.calendar.holidays.push({ id: 'hol_' + Date.now(), title, date, type, paidHoliday: true });
-      appState.evaluationDeductions = appState.evaluationDeductions.filter(d => d.date !== date);
+      appState.calendar.holidays.push({ id: 'hol_' + Date.now(), title, date, endDate, type, paidHoliday: true });
+      appState.evaluationDeductions = appState.evaluationDeductions.filter(d => !(d.date >= date && d.date <= endDate));
       savePermanentState(); closeModal(); renderCurrentTab();
     }
 
     /*************************************************************************
-     * 14. التصدير والاستيراد الشامل (Excel + Word عبر المحرك الموحد للهاتف والحاسوب)
+     * 14. التصدير والاستيراد الشامل (PDF + Excel + Word بنفس ستايل الصورة 3 لكل الأقسام)
      *************************************************************************/
     function exportDailyXLSX() {
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-      const rows = [['التاريخ', 'التوقيت', 'الفوج (القسم التربوي)', 'الميدان', 'المورد المعرفي', 'حالة الطقس', 'الملاحظات']];
-      appState.dailyLogs.forEach(l => {
+      const rows = [
+        [`الدفتر اليومي لمادة التربية البدنية — ${appState.teacher.school} — أ. ${appState.teacher.name}`],
+        ['الرقم', 'التاريخ', 'التوقيت', 'الفوج (القسم التربوي)', 'الميدان', 'المورد المعرفي', 'حالة الطقس', 'الملاحظات']
+      ];
+      appState.dailyLogs.forEach((l, i) => {
         const cls = appState.classes.find(c => c.id === l.classId);
-        rows.push([l.date, l.time, cls ? cls.name : (l.className || ''), l.domain, l.resource, l.weather || '', l.notes || '']);
+        rows.push([i + 1, l.date, l.time, cls ? cls.name : (l.className || ''), l.domain, l.resource, l.weather || '', l.notes || '']);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'الدفتر اليومي');
       saveWorkbookUniversal(wb, `الدفتر_اليومي_${getTodayISO()}.xlsx`);
     }
 
-    function exportDailyWord() {
-      const rowsHtml = appState.dailyLogs.map(l => {
+    function buildDailyReportTableAndStats() {
+      const rowsHtml = appState.dailyLogs.map((l, i) => {
         const cls = appState.classes.find(c => c.id === l.classId);
-        return `<tr><td>${l.date}</td><td>${l.time}</td><td>${cls ? cls.name : (l.className || '')}</td><td>${l.domain}</td><td>${l.resource}</td><td>${l.weather || ''}</td><td>${l.notes || ''}</td></tr>`;
+        return `<tr><td>${i + 1}</td><td>${l.date}</td><td>${l.time}</td><td>${cls ? cls.name : (l.className || '')}</td><td>${l.domain}</td><td>${l.resource}</td><td>${l.weather || ''}</td><td>${l.notes || '—'}</td></tr>`;
       }).join('');
-      downloadModernWord('الدفتر اليومي لمادة التربية البدنية', `<table><thead><tr><th>التاريخ</th><th>التوقيت</th><th>الفوج</th><th>الميدان</th><th>المورد المعرفي</th><th>الطقس</th><th>الملاحظات</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `الدفتر_اليومي_${getTodayISO()}.doc`);
+      const table = `<table><thead><tr><th>الرقم</th><th>التاريخ</th><th>التوقيت</th><th>الفوج</th><th>الميدان</th><th>المورد المعرفي</th><th>الطقس</th><th>الملاحظات</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+      const stats = `<div style="display:flex; justify-content:space-around; font-size:12px; font-weight:800;"><span>إجمالي الحصص المنجزة: <strong>${appState.dailyLogs.length}</strong></span><span>الأفواج المسندة: <strong>${appState.classes.length}</strong></span></div>`;
+      return { table, stats };
+    }
+
+    function exportDailyWord() {
+      const { table, stats } = buildDailyReportTableAndStats();
+      downloadModernWord('الدفتر اليومي للحصص المنجزة', table, `الدفتر_اليومي_${getTodayISO()}.doc`, 'كراس المتابعة اليومية والأنشطة البدنية', stats);
+    }
+
+    function exportDailyPDF() {
+      const { table, stats } = buildDailyReportTableAndStats();
+      exportOfficialPDF('الدفتر اليومي للحصص المنجزة', table, 'كراس المتابعة اليومية والأنشطة البدنية', stats);
     }
 
     function importDailyFromExcel(event) {
@@ -2775,48 +3092,155 @@
       });
     }
 
+    function buildAttendanceTableAndStats() {
+      const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
+      const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
+      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
+      const absentSet = new Set((appState.attendanceRecords[key]?.absentStudents) || []);
+      const lateSet = new Set((appState.attendanceRecords[key]?.lateStudents) || []);
+      const rowsHtml = students.map((s, i) => {
+        const stLabel = absentSet.has(s.id) ? 'غائب' : lateSet.has(s.id) ? 'متأخر' : 'حاضر';
+        return `<tr><td>${i + 1}</td><td>${s.fullName}</td><td>${getTeamTitle(s.teamId)}</td><td><strong>${stLabel}</strong></td></tr>`;
+      }).join('');
+      const table = `<table><thead><tr><th>الرقم</th><th>اللقب والاسم</th><th>الفريق</th><th>الوضعية</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+      const stats = `<div style="display:flex; justify-content:space-around; font-size:12px; font-weight:800;"><span>إجمالي الفوج: <strong>${students.length}</strong></span><span>الحاضرون: <strong>${students.length - absentSet.size - lateSet.size}</strong></span><span>المتأخرون: <strong>${lateSet.size}</strong></span><span>الغائبون: <strong>${absentSet.size}</strong></span></div>`;
+      return { cls, table, stats };
+    }
+
     function exportAttendanceXLSX() {
       const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
       const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
       const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
       const absentSet = new Set((appState.attendanceRecords[key]?.absentStudents) || []);
+      const lateSet = new Set((appState.attendanceRecords[key]?.lateStudents) || []);
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
       const rows = [['الرقم', 'اللقب والاسم', 'الفريق', 'الوضعية']];
-      students.forEach((s, i) => rows.push([i + 1, s.fullName, getTeamTitle(s.teamId), absentSet.has(s.id) ? 'غائب' : 'حاضر']));
+      students.forEach((s, i) => rows.push([i + 1, s.fullName, getTeamTitle(s.teamId), absentSet.has(s.id) ? 'غائب' : lateSet.has(s.id) ? 'متأخر' : 'حاضر']));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'الغيابات');
       saveWorkbookUniversal(wb, `الغيابات_${cls ? cls.name : ''}_${uiState.attendanceDate}.xlsx`);
     }
 
     function exportAttendanceWord() {
+      const { cls, table, stats } = buildAttendanceTableAndStats();
+      downloadModernWord(`دفتر الغيابات والحضور — ${cls ? cls.name : ''}`, table, `الغيابات_${uiState.attendanceDate}.doc`, `التاريخ: ${formatArabicDate(uiState.attendanceDate)} (${uiState.attendanceDate})`, stats);
+    }
+
+    function exportAttendancePDF() {
+      const { cls, table, stats } = buildAttendanceTableAndStats();
+      exportOfficialPDF(`دفتر الغيابات والحضور — ${cls ? cls.name : ''}`, table, `التاريخ: ${formatArabicDate(uiState.attendanceDate)} (${uiState.attendanceDate})`, stats);
+    }
+
+    // تصدير كشف التقييم المستمر بنفس ستايل الصورة 3 بالضبط (الرقم، الاسم، المعايير 1..5، النقطة، الملاحظة + التذييل الإحصائي)
+    function buildEvaluationStyle3TableAndStats() {
       const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
       const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
-      const key = `${uiState.attendanceDate}_${uiState.selectedClassId}`;
-      const absentSet = new Set((appState.attendanceRecords[key]?.absentStudents) || []);
-      const rowsHtml = students.map((s, i) => `<tr><td>${i + 1}</td><td>${s.fullName}</td><td>${getTeamTitle(s.teamId)}</td><td>${absentSet.has(s.id) ? 'غائب' : 'حاضر'}</td></tr>`).join('');
-      downloadModernWord(`دفتر الغيابات - ${cls ? cls.name : ''} (${uiState.attendanceDate})`, `<table><thead><tr><th>الرقم</th><th>الاسم</th><th>الفريق</th><th>الوضعية</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `الغيابات_${uiState.attendanceDate}.doc`);
+      let sumScores = 0, passCount = 0;
+
+      const rowsHtml = students.map((s, i) => {
+        const sc = calculateStudentScore(s);
+        sumScores += sc.finalScore;
+        if (sc.finalScore >= 5) passCount++;
+        const rem = getPedagogicalRemark(sc.finalScore);
+        return `<tr>
+          <td>${i + 1}</td>
+          <td style="text-align:right; font-weight:bold;">${s.fullName}</td>
+          <td>${sc.criteriaBreakdown.absences.remaining.toFixed(2)}</td>
+          <td>${sc.criteriaBreakdown.behavior.remaining.toFixed(2)}</td>
+          <td>${sc.criteriaBreakdown.uniform.remaining.toFixed(2)}</td>
+          <td>${sc.criteriaBreakdown.participation.remaining.toFixed(2)}</td>
+          <td>${sc.criteriaBreakdown.motorControl.remaining.toFixed(2)}</td>
+          <td style="font-weight:900; background:#E6F2F2;">${sc.finalScore.toFixed(2)}</td>
+          <td>${rem}</td>
+        </tr>`;
+      }).join('');
+
+      const avg = students.length ? (sumScores / students.length).toFixed(2) : '0.00';
+      const passRate = students.length ? ((passCount / students.length) * 100).toFixed(1) : '0';
+
+      const table = `<table>
+        <thead>
+          <tr>
+            <th>الرقم</th>
+            <th>الاسم واللقب</th>
+            <th>م1 (الغياب)</th>
+            <th>م2 (السلوك)</th>
+            <th>م3 (اللباس)</th>
+            <th>م4 (المشاركة)</th>
+            <th>م5 (الأداء)</th>
+            <th>النقطة (/10)</th>
+            <th>الملاحظة البيداغوجية</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>`;
+
+      const stats = `
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; text-align:center; font-size:11.5px;">
+          <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px;">
+            <div style="color:#64748b;">إجمالي تلاميذ الفوج</div>
+            <div style="font-size:15px; font-weight:900; color:#0F2942;">${students.length}</div>
+          </div>
+          <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px;">
+            <div style="color:#64748b;">التلاميذ المقيمون</div>
+            <div style="font-size:15px; font-weight:900; color:#0F5C5E;">${students.length}</div>
+          </div>
+          <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px;">
+            <div style="color:#64748b;">المعدل العام للفوج</div>
+            <div style="font-size:15px; font-weight:900; color:#C47D3B;">${avg} / 10</div>
+          </div>
+          <div style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px;">
+            <div style="color:#64748b;">نسبة الاستيعاب والنجاح</div>
+            <div style="font-size:15px; font-weight:900; color:#047857;">${passRate}%</div>
+          </div>
+        </div>
+      `;
+      return { cls, table, stats };
     }
 
     function exportEvaluationXLSX() {
       const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
       const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
-      const rows = [['الرقم', 'اللقب والاسم', 'الغيابات', 'السلوك', 'اللباس', 'المشاركة', 'التحكم', 'العلامة (/10)', 'تواريخ الخصم']];
+      const rows = [
+        [`كشف التقويم والتقييم المستمر — الفوج: ${cls ? cls.name : ''} — ${appState.teacher.school}`],
+        ['الرقم', 'اللقب والاسم', 'م1: الغيابات', 'م2: السلوك', 'م3: اللباس', 'م4: المشاركة', 'م5: التحكم الحركي', 'النقطة (/10)', 'الملاحظة البيداغوجية', 'تواريخ الخصم']
+      ];
       students.forEach((s, i) => {
         const sc = calculateStudentScore(s);
-        rows.push([i + 1, s.fullName, sc.criteriaBreakdown.absences.remaining, sc.criteriaBreakdown.behavior.remaining, sc.criteriaBreakdown.uniform.remaining, sc.criteriaBreakdown.participation.remaining, sc.criteriaBreakdown.motorControl.remaining, sc.finalScore, sc.logs.map(l => `${l.date} (${getCriterionLabel(l.criterionId)})`).join(' | ')]);
+        rows.push([i + 1, s.fullName, sc.criteriaBreakdown.absences.remaining, sc.criteriaBreakdown.behavior.remaining, sc.criteriaBreakdown.uniform.remaining, sc.criteriaBreakdown.participation.remaining, sc.criteriaBreakdown.motorControl.remaining, sc.finalScore, getPedagogicalRemark(sc.finalScore), sc.logs.map(l => `${l.date} (${getCriterionLabel(l.criterionId)})`).join(' | ')]);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'التقييم الموثق');
       saveWorkbookUniversal(wb, `التقييم_الموثق_${cls ? cls.name : ''}_${getTodayISO()}.xlsx`);
     }
 
     function exportEvaluationWord() {
-      const cls = appState.classes.find(c => c.id === uiState.selectedClassId);
-      const students = appState.students.filter(s => s.classId === uiState.selectedClassId);
-      const rowsHtml = students.map((s, i) => {
-        const sc = calculateStudentScore(s);
-        return `<tr><td>${i + 1}</td><td>${s.fullName}</td><td>${sc.finalScore.toFixed(2)} / 10</td><td>${sc.logs.map(l => `${l.date}: ${getCriterionLabel(l.criterionId)}`).join('<br/>') || '—'}</td></tr>`;
+      const { cls, table, stats } = buildEvaluationStyle3TableAndStats();
+      downloadModernWord(`شبكة التقييم المستمر والنتائج الفصلية — ${cls ? cls.name : ''}`, table, `التقييم_${getTodayISO()}.doc`, `الفوج التربوي: ${cls ? cls.name : ''}`, stats);
+    }
+
+    function exportEvaluationPDF() {
+      const { cls, table, stats } = buildEvaluationStyle3TableAndStats();
+      exportOfficialPDF(`شبكة التقييم المستمر والنتائج الفصلية — ${cls ? cls.name : ''}`, table, `الفوج التربوي: ${cls ? cls.name : ''}`, stats);
+    }
+
+    function buildDiagnosticTableAndStats(classId) {
+      const cls = appState.classes.find(c => c.id === classId);
+      const students = appState.students.filter(s => s.classId === classId);
+      const titleLabel = uiState.evalType === 'diagnostic' ? 'شبكة التقويم التشخيصي (1 / 0)' : 'شبكة التقويم التحصيلي (1 / 0)';
+      const ths = appState.assessmentCriteria.map((c, i) => `<th title="${c.text}">م${i + 1}</th>`).join('');
+      const trs = students.map((st, idx) => {
+        let total1 = 0;
+        const cells = appState.assessmentCriteria.map(c => {
+          const val = appState.assessmentGrades[`${uiState.evalType}_${st.id}_${c.id}`] || '—';
+          if (val === '1') total1++;
+          return `<td><strong>${val}</strong></td>`;
+        }).join('');
+        return `<tr><td>${idx + 1}</td><td style="text-align:right; font-weight:bold;">${st.fullName}</td>${cells}<td style="background:#E6F2F2; font-weight:900;">${total1} / ${appState.assessmentCriteria.length}</td></tr>`;
       }).join('');
-      downloadModernWord(`كشف التقييم الموثق - ${cls ? cls.name : ''}`, `<table><thead><tr><th>الرقم</th><th>الاسم</th><th>النقطة</th><th>تواريخ الخصم</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `التقييم_${getTodayISO()}.doc`);
+      const legend = appState.assessmentCriteria.map((c, i) => `<strong>م${i + 1}:</strong> ${c.text}`).join(' &nbsp;|&nbsp; ');
+      const table = `<table><thead><tr><th>الرقم</th><th>اللقب والاسم</th>${ths}<th>المجموع</th></tr></thead><tbody>${trs}</tbody></table>`;
+      const stats = `<div style="font-size:11px; color:#0F2942;"><strong>دليل المعايير (1 = متحكم ، 0 = غير متحكم):</strong> ${legend}</div>`;
+      return { cls, titleLabel, table, stats };
     }
 
     function exportDiagnosticXLSX(classId) {
@@ -2830,11 +3254,24 @@
     }
 
     function exportDiagnosticWord(classId) {
+      const { cls, titleLabel, table, stats } = buildDiagnosticTableAndStats(classId);
+      downloadModernWord(`${titleLabel} — ${cls ? cls.name : ''}`, table, `التقويم_${getTodayISO()}.doc`, `الفوج التربوي: ${cls ? cls.name : ''}`, stats);
+    }
+
+    function exportDiagnosticPDF(classId) {
+      const { cls, titleLabel, table, stats } = buildDiagnosticTableAndStats(classId);
+      exportOfficialPDF(`${titleLabel} — ${cls ? cls.name : ''}`, table, `الفوج التربوي: ${cls ? cls.name : ''}`, stats);
+    }
+
+    function buildStudentsListTableAndStats(classId) {
       const cls = appState.classes.find(c => c.id === classId);
       const students = appState.students.filter(s => s.classId === classId);
-      const ths = appState.assessmentCriteria.map((_, i) => `<th>م${i + 1}</th>`).join('');
-      const trs = students.map((st, idx) => `<tr><td>${idx + 1}</td><td>${st.fullName}</td>${appState.assessmentCriteria.map(c => `<td>${appState.assessmentGrades[`${uiState.evalType}_${st.id}_${c.id}`] || '—'}</td>`).join('')}</tr>`).join('');
-      downloadModernWord(`شبكة التقويم - ${cls ? cls.name : ''}`, `<table><thead><tr><th>الرقم</th><th>الاسم</th>${ths}</tr></thead><tbody>${trs}</tbody></table>`, `التقويم_${getTodayISO()}.doc`);
+      const males = students.filter(s => s.gender === 'M').length;
+      const females = students.filter(s => s.gender === 'F').length;
+      const rowsHtml = students.map((s, i) => `<tr><td>${i + 1}</td><td style="text-align:right; font-weight:bold;">${s.fullName}</td><td>${s.gender === 'M' ? 'ذكر' : 'أنثى'}</td><td>${getTeamTitle(s.teamId)}</td></tr>`).join('');
+      const table = `<table><thead><tr><th>الرقم</th><th>اللقب والاسم</th><th>الجنس</th><th>الفريق التربوي</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+      const stats = `<div style="display:flex; justify-content:space-around; font-size:12px; font-weight:800;"><span>العدد الإجمالي: <strong>${students.length}</strong></span><span>الذكور: <strong>${males}</strong></span><span>الإناث: <strong>${females}</strong></span></div>`;
+      return { cls, table, stats };
     }
 
     function exportStudentsListXLSX(classId) {
@@ -2848,10 +3285,24 @@
     }
 
     function exportStudentsListWord(classId) {
-      const cls = appState.classes.find(c => c.id === classId);
-      const students = appState.students.filter(s => s.classId === classId);
-      const rowsHtml = students.map((s, i) => `<tr><td>${i + 1}</td><td>${s.fullName}</td><td>${s.gender === 'M' ? 'ذكر' : 'أنثى'}</td><td>${getTeamTitle(s.teamId)}</td></tr>`).join('');
-      downloadModernWord(`قائمة تلاميذ ${cls ? cls.name : ''}`, `<table><thead><tr><th>الرقم</th><th>اللقب والاسم</th><th>الجنس</th><th>الفريق</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `قائمة_${cls ? cls.name : 'التلاميذ'}.doc`);
+      const { cls, table, stats } = buildStudentsListTableAndStats(classId);
+      downloadModernWord(`القائمة الاسمية للتلاميذ — ${cls ? cls.name : ''}`, table, `قائمة_${cls ? cls.name : 'التلاميذ'}.doc`, `الفوج التربوي: ${cls ? cls.name : ''}`, stats);
+    }
+
+    function exportStudentsListPDF(classId) {
+      const { cls, table, stats } = buildStudentsListTableAndStats(classId);
+      exportOfficialPDF(`القائمة الاسمية للتلاميذ — ${cls ? cls.name : ''}`, table, `الفوج التربوي: ${cls ? cls.name : ''}`, stats);
+    }
+
+    function buildExemptionsTableAndStats() {
+      const rowsHtml = appState.exemptions.map((ex, i) => {
+        const st = appState.students.find(s => s.id === ex.studentId);
+        const cls = appState.classes.find(c => c.id === (ex.classId || st?.classId));
+        return `<tr><td>${i + 1}</td><td style="text-align:right; font-weight:bold;">${st ? st.fullName : (ex.studentName || '')}</td><td>${cls ? cls.name : ''}</td><td>${ex.reason}</td><td>${ex.durationDays || calcDaysBetween(ex.startDate, ex.endDate)} يوم</td><td>${ex.startDate} إلى ${ex.endDate}</td></tr>`;
+      }).join('');
+      const table = `<table><thead><tr><th>الرقم</th><th>التلميذ</th><th>القسم</th><th>سبب الإعفاء</th><th>المدة</th><th>الفترة</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+      const stats = `<div style="text-align:center; font-size:12px; font-weight:800;">إجمالي التلاميذ المعفيين طبياً: <strong>${appState.exemptions.length}</strong></div>`;
+      return { table, stats };
     }
 
     function exportExemptionsXLSX() {
@@ -2867,12 +3318,13 @@
     }
 
     function exportExemptionsWord() {
-      const rowsHtml = appState.exemptions.map((ex, i) => {
-        const st = appState.students.find(s => s.id === ex.studentId);
-        const cls = appState.classes.find(c => c.id === (ex.classId || st?.classId));
-        return `<tr><td>${i + 1}</td><td>${st ? st.fullName : (ex.studentName || '')}</td><td>${cls ? cls.name : ''}</td><td>${ex.reason}</td><td>${ex.durationDays || calcDaysBetween(ex.startDate, ex.endDate)} يوم</td><td>${ex.startDate} إلى ${ex.endDate}</td></tr>`;
-      }).join('');
-      downloadModernWord('قائمة التلاميذ المعفيين طبياً', `<table><thead><tr><th>الرقم</th><th>التلميذ</th><th>القسم</th><th>السبب</th><th>المدة</th><th>الفترة</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `المعفيون_${getTodayISO()}.doc`);
+      const { table, stats } = buildExemptionsTableAndStats();
+      downloadModernWord('سجل التلاميذ المعفيين طبياً', table, `المعفيون_${getTodayISO()}.doc`, '', stats);
+    }
+
+    function exportExemptionsPDF() {
+      const { table, stats } = buildExemptionsTableAndStats();
+      exportOfficialPDF('سجل التلاميذ المعفيين طبياً', table, '', stats);
     }
 
     function importExemptionsFromExcel(event) {
@@ -2890,6 +3342,16 @@
       });
     }
 
+    function buildInjuriesTableAndStats() {
+      const rowsHtml = appState.injuries.map((inj, i) => {
+        const cls = appState.classes.find(c => c.id === inj.classId);
+        return `<tr><td>${i + 1}</td><td style="text-align:right; font-weight:bold;">${inj.studentName}</td><td>${cls ? cls.name : ''}</td><td>${inj.date}</td><td>${inj.fieldLocation || ''}</td><td>${inj.bodyPart || ''}</td><td>${inj.type}</td><td>${inj.actions}</td></tr>`;
+      }).join('');
+      const table = `<table><thead><tr><th>الرقم</th><th>المصاب</th><th>الفوج</th><th>التاريخ</th><th>المكان</th><th>موضع الجسم</th><th>الإصابة</th><th>الإجراءات</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+      const stats = `<div style="text-align:center; font-size:12px; font-weight:800;">إجمالي الحوادث والإصابات المسجلة: <strong>${appState.injuries.length}</strong></div>`;
+      return { table, stats };
+    }
+
     function exportInjuriesXLSX() {
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
       const rows = [['الرقم', 'الاسم واللقب', 'القسم / الفوج', 'التاريخ', 'مكان الملعب', 'موضع الجسم', 'نوع الإصابة', 'الإجراءات المتخذة']];
@@ -2902,11 +3364,13 @@
     }
 
     function exportInjuriesWord() {
-      const rowsHtml = appState.injuries.map((inj, i) => {
-        const cls = appState.classes.find(c => c.id === inj.classId);
-        return `<tr><td>${i + 1}</td><td>${inj.studentName}</td><td>${cls ? cls.name : ''}</td><td>${inj.date}</td><td>${inj.fieldLocation || ''}</td><td>${inj.bodyPart || ''}</td><td>${inj.type}</td><td>${inj.actions}</td></tr>`;
-      }).join('');
-      downloadModernWord('سجل الإصابات والحوادث المدرسية', `<table><thead><tr><th>الرقم</th><th>المصاب</th><th>الفوج</th><th>التاريخ</th><th>المكان</th><th>موضع الجسم</th><th>الإصابة</th><th>الإجراءات</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `سجل_الإصابات_${getTodayISO()}.doc`);
+      const { table, stats } = buildInjuriesTableAndStats();
+      downloadModernWord('سجل الإصابات والحوادث المدرسية', table, `سجل_الإصابات_${getTodayISO()}.doc`, '', stats);
+    }
+
+    function exportInjuriesPDF() {
+      const { table, stats } = buildInjuriesTableAndStats();
+      exportOfficialPDF('سجل الإصابات والحوادث المدرسية', table, '', stats);
     }
 
     function importInjuriesFromExcel(event) {
@@ -2922,6 +3386,24 @@
         });
         savePermanentState(); renderCurrentTab();
       });
+    }
+
+    function buildFullInspectionTableAndStats() {
+      const table = `
+        <table>
+          <thead><tr><th>المؤشر البيداغوجي والإداري</th><th>العدد / الإحصاء</th></tr></thead>
+          <tbody>
+            <tr><td style="text-align:right; font-weight:bold;">عدد الأقسام / الأفواج المسندة</td><td><strong>${appState.classes.length}</strong></td></tr>
+            <tr><td style="text-align:right; font-weight:bold;">إجمالي التلاميذ (ذكور: ${appState.students.filter(s => s.gender === 'M').length} • إناث: ${appState.students.filter(s => s.gender === 'F').length})</td><td><strong>${appState.students.length}</strong></td></tr>
+            <tr><td style="text-align:right; font-weight:bold;">الحصص المنجزة في الدفتر اليومي</td><td><strong>${appState.dailyLogs.length}</strong></td></tr>
+            <tr><td style="text-align:right; font-weight:bold;">التلاميذ المعفيون طبياً</td><td><strong>${appState.exemptions.length}</strong></td></tr>
+            <tr><td style="text-align:right; font-weight:bold;">الإصابات المدرسية المسجلة</td><td><strong>${appState.injuries.length}</strong></td></tr>
+            <tr><td style="text-align:right; font-weight:bold;">الوسائل الرياضية المتوفرة</td><td><strong>${appState.equipment.filter(e => e.available).length} / ${appState.equipment.length}</strong></td></tr>
+          </tbody>
+        </table>
+      `;
+      const stats = `<div style="text-align:center; font-size:11.5px; font-weight:800;">تقرير إحصائي مستخرج آلياً من منظومة الرفيق البيداغوجي (EPS) بتاريخ ${getTodayISO()}</div>`;
+      return { table, stats };
     }
 
     function exportFullInspectionXLSX() {
@@ -2943,20 +3425,13 @@
     }
 
     function exportFullInspectionWord() {
-      const html = `
-        <table>
-          <thead><tr><th>المؤشر البيداغوجي والإداري</th><th>العدد / الإحصاء</th></tr></thead>
-          <tbody>
-            <tr><td>عدد الأقسام / الأفواج المسندة</td><td>${appState.classes.length}</td></tr>
-            <tr><td>إجمالي التلاميذ</td><td>${appState.students.length}</td></tr>
-            <tr><td>الحصص المنجزة في الدفتر اليومي</td><td>${appState.dailyLogs.length}</td></tr>
-            <tr><td>التلاميذ المعفيون طبياً</td><td>${appState.exemptions.length}</td></tr>
-            <tr><td>الإصابات المدرسية المسجلة</td><td>${appState.injuries.length}</td></tr>
-            <tr><td>الوسائل الرياضية المتوفرة</td><td>${appState.equipment.filter(e => e.available).length} / ${appState.equipment.length}</td></tr>
-          </tbody>
-        </table>
-      `;
-      downloadModernWord('التقرير البيداغوجي الشامل للتفتيش والإدارة', html, `تقرير_التفتيش_${getTodayISO()}.doc`);
+      const { table, stats } = buildFullInspectionTableAndStats();
+      downloadModernWord('التقرير البيداغوجي الشامل للتفتيش والإدارة', table, `تقرير_التفتيش_${getTodayISO()}.doc`, '', stats);
+    }
+
+    function exportFullInspectionPDF() {
+      const { table, stats } = buildFullInspectionTableAndStats();
+      exportOfficialPDF('التقرير البيداغوجي الشامل للتفتيش والإدارة', table, '', stats);
     }
 
     function exportFullBackupJSON() {
