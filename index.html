@@ -3158,26 +3158,35 @@ function buildOfficialStyledDocumentHTML(title, subBanner, tableHtml, statsFoote
       return { cls, table, stats };
     }
 
-  // تجميع كل تواريخ الحصص المسجلة للفوج طوال الفصل مرتبة زمنياً
-    function getTermAttendanceSessions(classId) {
-      const termDates = getActiveTermDates();
-      const prefix = `${classId}`;
+function getTermAttendanceSessions(classId) {
       const datesSet = new Set();
 
       Object.keys(appState.attendanceRecords || {}).forEach(k => {
-        // شكل المفتاح في الكود هو YYYY-MM-DD_classId
         const splitIdx = k.lastIndexOf('_');
         if (splitIdx === -1) return;
         const dStr = k.slice(0, splitIdx);
         const cId = k.slice(splitIdx + 1);
         if (cId !== classId) return;
-        if (termDates.start && dStr < termDates.start) return;
-        if (termDates.end && dStr > termDates.end) return;
+
         const rec = appState.attendanceRecords[k];
-        if (rec && ((rec.absentStudents && rec.absentStudents.length > 0) || (rec.lateStudents && rec.lateStudents.length > 0) || rec.dayStatus === 'custom')) {
+        if (
+          rec &&
+          (
+            (Array.isArray(rec.absentStudents) && rec.absentStudents.length > 0) ||
+            (Array.isArray(rec.lateStudents) && rec.lateStudents.length > 0) ||
+            rec.dayStatus === 'custom'
+          )
+        ) {
           datesSet.add(dStr);
         }
       });
+
+      if (datesSet.size === 0 && uiState.attendanceDate) {
+        datesSet.add(uiState.attendanceDate);
+      }
+
+      return Array.from(datesSet).sort((a, b) => a.localeCompare(b));
+    }
 
       // إذا لم يُسجل أي غياب/تأخر بعد، نضم التاريخ الحالي على الأقل
       if (datesSet.size === 0 && uiState.attendanceDate) {
